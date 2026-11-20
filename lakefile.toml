@@ -1,0 +1,8 @@
+name = "piirakka"
+defaultTargets = ["Tartlet", "Tartlet.Proofs.Statements"]
+
+[[lean_lib]]
+name = "Tartlet"
+
+[[lean_lib]]
+name = "Tartlet.Proofs.Statements"

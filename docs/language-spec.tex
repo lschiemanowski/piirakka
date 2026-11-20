@@ -1,0 +1,1220 @@
+% Options for packages loaded elsewhere
+\PassOptionsToPackage{unicode}{hyperref}
+\PassOptionsToPackage{hyphens}{url}
+\PassOptionsToPackage{dvipsnames,svgnames,x11names}{xcolor}
+\documentclass[
+  english,
+  11pt,
+  a4paper,
+]{article}
+\usepackage{xcolor}
+\usepackage[margin=25mm]{geometry}
+\usepackage{amsmath,amssymb}
+\setcounter{secnumdepth}{5}
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[T1]{fontenc}
+  \usepackage[utf8]{inputenc}
+  \usepackage{textcomp} % provide euro and other symbols
+\else % if luatex or xetex
+  \usepackage{unicode-math} % this also loads fontspec
+  \defaultfontfeatures{Scale=MatchLowercase}
+  \defaultfontfeatures[\rmfamily]{Ligatures=TeX,Scale=1}
+\fi
+\usepackage{lmodern}
+\ifPDFTeX\else
+  % xetex/luatex font selection
+  \setmainfont[]{DejaVu Serif}
+  \setsansfont[]{DejaVu Sans}
+  \setmonofont[]{DejaVu Sans Mono}
+\fi
+% Use upquote if available, for straight quotes in verbatim environments
+\IfFileExists{upquote.sty}{\usepackage{upquote}}{}
+\IfFileExists{microtype.sty}{% use microtype if available
+  \usepackage[]{microtype}
+  \UseMicrotypeSet[protrusion]{basicmath} % disable protrusion for tt fonts
+}{}
+\makeatletter
+\@ifundefined{KOMAClassName}{% if non-KOMA class
+  \IfFileExists{parskip.sty}{%
+    \usepackage{parskip}
+  }{% else
+    \setlength{\parindent}{0pt}
+    \setlength{\parskip}{6pt plus 2pt minus 1pt}}
+}{% if KOMA class
+  \KOMAoptions{parskip=half}}
+\makeatother
+\ifLuaTeX
+\usepackage[bidi=basic,shorthands=off]{babel}
+\else
+\usepackage[bidi=default,shorthands=off]{babel}
+\fi
+\ifPDFTeX
+\else
+\babelfont{rm}[]{DejaVu Serif}
+\fi
+\ifLuaTeX
+  \usepackage{selnolig} % disable illegal ligatures
+\fi
+\setlength{\emergencystretch}{3em} % prevent overfull lines
+\providecommand{\tightlist}{%
+  \setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
+% Embedded in the generated standalone LaTeX document by Pandoc.
+\usepackage{fvextra}
+\usepackage{microtype}
+\usepackage{amsthm}
+\usepackage{tabularx}
+\usepackage{booktabs}
+\setlength{\emergencystretch}{3em}
+\fvset{breaksymbolleft={}}
+\numberwithin{equation}{section}
+\theoremstyle{definition}
+\newtheorem{definition}{Definition}[section]
+
+% Object-language notation. Markdown uses the expanded forms; the Lua filter
+% translates those forms to these commands in the standalone LaTeX output.
+\newcommand{\Universe}{\mathcal{U}}
+\newcommand{\entails}{\vdash}
+\newcommand{\synth}{\Rightarrow}
+\newcommand{\checks}{\Leftarrow}
+\newcommand{\substitute}[3]{#1[#2/#3]}
+\newcommand{\evaluate}[2]{\lbrack\!\lbrack #2\rbrack\!\rbrack_{#1}}
+\newcommand{\readTerm}[1]{R_{#1}}
+\newcommand{\readType}[1]{Q_{#1}}
+\newcommand{\readNeutral}[1]{N_{#1}}
+\newcommand{\nfEq}{\approx_{\mathrm{nf}}}
+\newcommand{\computes}{\longmapsto}
+\newcommand{\NatTy}{\mathsf{Nat}}
+\newcommand{\AtomTy}{\mathsf{Atom}}
+\newcommand{\UnitTy}{\mathsf{Trivial}}
+\newcommand{\EmptyTy}{\mathsf{Absurd}}
+\newcommand{\zeroTerm}{\mathsf{zero}}
+\newcommand{\succTerm}{\mathsf{add1}}
+\newcommand{\reflTerm}{\mathsf{same}}
+\newcommand{\unitTerm}{\mathsf{sole}}
+\newcommand{\ruleName}[1]{\textnormal{#1}}
+% Leave room for two-digit section numbers in the table of contents.
+\makeatletter
+\renewcommand{\l@section}{\addvspace{0.4em}\@dottedtocline{1}{0em}{2.5em}}
+\renewcommand{\l@subsection}{\@dottedtocline{2}{2.5em}{3em}}
+\makeatother
+\AddToHook{cmd/tableofcontents/after}{\clearpage}
+\usepackage{bookmark}
+\IfFileExists{xurl.sty}{\usepackage{xurl}}{} % add URL line breaks if available
+\urlstyle{same}
+% fallback for those not using the hyperref driver hyperxmp:
+\makeatletter
+\@ifundefined{xmpquote}{\newcommand{\xmpquote}[1]{#1}}{}
+\makeatother
+\hypersetup{
+  pdftitle={Tartlet language specification},
+  pdflang={en},
+  colorlinks=true,
+  linkcolor={Maroon},
+  filecolor={Maroon},
+  citecolor={Blue},
+  urlcolor={Blue},
+  pdfcreator={LaTeX via pandoc}}
+
+\title{Tartlet language specification}
+\author{}
+\date{}
+
+\begin{document}
+\maketitle
+
+{
+\setcounter{tocdepth}{3}
+\tableofcontents
+}
+Status: initial specification for the Lean implementation in Piirakka.
+
+Tartlet is a small dependently typed language with dependent functions,
+dependent pairs, natural numbers, equality, atoms, a unit type, an empty
+type, and an infinite hierarchy of universes. Type checking is
+bidirectional. Definitional equality is computed by normalization by
+evaluation (NbE).
+
+The language follows the Tartlet of David Christiansen's
+\href{https://davidchristiansen.dk/tutorials/nbe/}{Checking Dependent
+Types with Normalization by Evaluation}, section 7, with the universe
+hierarchy and elaboration behavior of the sibling Python implementation
+in \texttt{../../pie}. The rules below specify the intended language
+independently of its implementation in Lean. In particular, Tartlet's
+universes are object-language terms, not Lean's own universes.
+
+\section{Scope and conventions}\label{scope-and-conventions}
+
+The core language has explicit arguments, explicit binders, concrete
+universe levels, and nonrecursive top-level definitions. It has no
+implicit arguments, metavariables, holes, general recursion, universe
+polymorphism, cumulativity, implicit lifting, or equality reflection.
+
+The typing and equality rules apply to well-formed contexts and
+well-typed terms. They do not specify the behavior of an evaluator
+invoked directly on unchecked syntax. This specification states an
+implementation contract; it does not constitute a proof of
+normalization, consistency, or checker soundness.
+
+Throughout, \(i,j\in\mathbb{N}\), \(x\) ranges over variable names, and
+\(a\) over quoted symbols. \(\substitute{t}{u}{x}\) denotes
+capture-avoiding substitution. Metavariables such as \(A\), \(B\), and
+\(M\) stand for expressions or their evaluated meanings as indicated by
+context. Metanotation such as \(M(n)\) means semantic application; it
+does not introduce extra surface syntax or require reparsing an
+unannotated lambda in a synthesizing position.
+
+\section{Syntax and binding}\label{syntax-and-binding}
+
+\subsection{Core expressions}\label{core-expressions}
+
+\begin{minipage}{\linewidth}
+
+\begin{equation}
+\label{eq-syntax}
+\begin{aligned}
+t,A,B \mathrel{::=}&\; x \mid \mathtt{U}_i
+  \mid \texttt{(the}\;A\;t\texttt{)} \\
+&\mid \texttt{(Pi ((}x\;A\texttt{))}\;B\texttt{)}
+  \mid \texttt{(lambda (}x\texttt{)}\;t\texttt{)}
+  \mid \texttt{(}t\;u\texttt{)} \\
+&\mid \texttt{(Sigma ((}x\;A\texttt{))}\;B\texttt{)}
+  \mid \texttt{(cons}\;t\;u\texttt{)} \\
+&\mid \texttt{(car}\;t\texttt{)}
+  \mid \texttt{(cdr}\;t\texttt{)} \\
+&\mid \texttt{Nat} \mid \texttt{zero}
+  \mid \texttt{(add1}\;t\texttt{)} \\
+&\mid \texttt{(ind-Nat}\;t\;M\;b\;s\texttt{)} \\
+&\mid \texttt{(=}\;A\;t\;u\texttt{)} \mid \texttt{same}
+  \mid \texttt{(replace}\;p\;M\;b\texttt{)} \\
+&\mid \texttt{Trivial} \mid \texttt{sole} \mid \texttt{Absurd}
+  \mid \texttt{(ind-Absurd}\;p\;A\texttt{)} \\
+&\mid \texttt{Atom} \mid \texttt{(quote}\;a\texttt{)}, \\
+\mathit{form} \mathrel{::=}&\;t \mid \texttt{(define}\;x\;t\texttt{)}, \\
+\mathit{program} \mathrel{::=}&\;\mathit{form}^{*}.
+\end{aligned}
+\end{equation}
+
+\end{minipage}
+
+In the \hyperref[eq-syntax]{core grammar (Equation~\ref*{eq-syntax})},
+literal tokens are monospaced and metavariables are italic. The star
+denotes a finite sequence of forms.
+
+\texttt{Ui} denotes a token such as \texttt{U0}, \texttt{U1}, or
+\texttt{U27}, rather than an application. Levels have no fixed maximum
+in the language.
+
+The parameter of \texttt{Pi} or \texttt{Sigma} is bound in \texttt{B}
+but not in \texttt{A}. The parameter of \texttt{lambda} is bound in its
+body. Binding is lexical. Inner binders may shadow outer binders, and
+renaming a bound variable consistently preserves meaning. Quoted symbols
+do not refer to variables and are unaffected by binder renaming.
+
+Reader aliases and numeral expansion are specified in the
+\hyperref[appendix-frontend]{frontend conventions (Appendix~\ref*{appendix-frontend})}.
+
+\section{Contexts and judgments}\label{contexts-and-judgments}
+
+\begin{minipage}{\linewidth}
+
+\begin{definition}[Contexts]\label{def-context}
+A context is an ordered sequence of declarations of either kind:
+
+\[
+\begin{array}{ll}
+x : A & \text{unknown local variable} \\
+x : A := v & \text{transparent definition with its evaluated value}
+\end{array}
+\]
+
+Types may depend on earlier entries. Each declaration's type must itself
+be a type in some universe. Local binding extends the context with a
+fresh internal identity even when a source name shadows an existing
+name. Looking up a source name selects its nearest enclosing binding.
+Previously established dependencies must continue to refer to the
+original binding.
+\end{definition}
+
+\end{minipage}
+
+The
+\hyperref[def-context]{context definition (Definition~\ref*{def-context})}
+fixes the binding identities used by evaluation, substitution, and
+comparison of normal forms.
+
+\begin{minipage}{\linewidth}
+
+The rules use conventional mathematical notation for the S-expression
+syntax:
+
+\begin{center}
+\begin{minipage}{\linewidth}
+\small
+\begin{tabularx}{\linewidth}{@{}XX@{}}
+\toprule
+Mathematical notation & Surface syntax \\
+\midrule
+\(\Universe_i\) & \texttt{Ui} \\
+\(\Pi(x:A).\,B\) & \texttt{(Pi\ ((x\ A))\ B)} \\
+\(\Sigma(x:A).\,B\) & \texttt{(Sigma\ ((x\ A))\ B)} \\
+\(\lambda x.\,t\) & \texttt{(lambda\ (x)\ t)} \\
+\(f\,u\) & \texttt{(f\ u)} \\
+\((t:A)\) & \texttt{(the\ A\ t)} \\
+\(\langle a,d\rangle\) & \texttt{(cons\ a\ d)} \\
+\(a =_A b\) & \texttt{(=\ A\ a\ b)} \\
+\bottomrule
+\end{tabularx}
+\end{minipage}
+\end{center}
+
+\end{minipage}
+
+Primitive type and constructor names use upright mathematical text, such
+as \(\NatTy\) and \(\zeroTerm\). Other eliminators use their surface
+names with parenthesized operands, for example
+\(\mathsf{replace}(p;M;v)\). The notation \(S \Downarrow v\) means
+evaluation to the semantic value \(v\) in the current context. Type and
+family formation retain explicit level indices.
+
+\begin{minipage}{\linewidth}
+
+The specification uses these judgments:
+
+\begin{center}
+\begin{minipage}{\linewidth}
+\small
+\begin{tabularx}{\linewidth}{@{}XX@{}}
+\toprule
+Judgment & Meaning \\
+\midrule
+\(\Gamma \entails t \synth A\) & \(t\) synthesizes type \(A\) \\
+\(\Gamma \entails t \checks A\) & \(t\) checks against expected type \(A\) \\
+\(\Gamma \entails A\;\mathsf{type}_i\) & \(A\) synthesizes a type that evaluates to \(\Universe_i\) \\
+\(\Gamma \entails M\;\mathsf{family}_i(A)\) & \(M\) is a family over \(A\) with codomain universe \(\Universe_i\) \\
+\(\Gamma \entails A \equiv B\;\mathsf{type}\) & Well-formed types \(A\) and \(B\) are definitionally equal \\
+\(\Gamma \entails t \equiv u : A\) & Terms \(t\) and \(u\) are definitionally equal at \(A\) \\
+\bottomrule
+\end{tabularx}
+\end{minipage}
+\end{center}
+
+\end{minipage}
+
+All type shapes mentioned in rules, such as \texttt{Pi}, \texttt{Sigma},
+\texttt{=}, and \texttt{Ui}, are inspected after evaluation and
+unfolding definitions. An expected type can be a computed type or an
+alias; its source syntax need not be a type constructor.
+
+\begin{minipage}{\linewidth}
+
+The type-formation helper is defined by:
+
+\begin{equation}
+\tag{\ruleName{Type}}
+\label{rule-type}
+\frac{\Gamma \entails A \synth S \qquad S \Downarrow \Universe_i}
+     {\Gamma \entails A\;\mathsf{type}_i}
+\end{equation}
+
+\end{minipage}
+
+There is no distinguished largest universe and no fixed universe against
+which all types are checked.
+
+\section{General typing rules}\label{general-typing-rules}
+
+\begin{minipage}{\linewidth}
+
+Variables and definitions synthesize their declared types:
+
+\begin{equation}
+\tag{\ruleName{Var}}
+\label{rule-var}
+\frac{\operatorname{lookupType}(\Gamma,x)=A}
+     {\Gamma \entails x \synth A}
+\end{equation}
+
+\end{minipage}
+
+Here \(\operatorname{lookupType}\) returns the type of the nearest
+binding, whether it is a local declaration or a definition.
+
+\begin{minipage}{\linewidth}
+
+An annotation checks its body and synthesizes the annotated type:
+
+\begin{equation}
+\tag{\ruleName{Ann}}
+\label{rule-ann}
+\frac{\Gamma \entails A\;\mathsf{type}_i \qquad \Gamma \entails t \checks A}
+     {\Gamma \entails (t:A) \synth A}
+\end{equation}
+
+\end{minipage}
+
+\begin{minipage}{\linewidth}
+
+For a synthesizing expression, checking falls back to exact type
+conversion:
+
+\begin{equation}
+\tag{\ruleName{Conv}}
+\label{rule-conv}
+\frac{\Gamma \entails t \synth A \qquad \Gamma \entails A \equiv B\;\mathsf{type}}
+     {\Gamma \entails t \checks B}
+\end{equation}
+
+\end{minipage}
+
+The checking rules for introduction forms below take priority over this
+fallback. Lambdas, pairs, \texttt{zero}, \texttt{add1}, \texttt{same},
+\texttt{sole}, and quoted atoms have no general synthesis rule. They
+require an expected type, an annotation, or the special family-checking
+rule for motive lambdas.
+
+Rule \hyperref[rule-conv]{Conv} uses the
+\hyperref[eq-conversion]{conversion criterion (Equation~\ref*{eq-conversion})}
+and never changes a universe level or inserts a lift.
+
+\section{Universes and primitive
+types}\label{universes-and-primitive-types}
+
+\begin{minipage}{\linewidth}
+
+\begin{equation}
+\tag{\ruleName{Universe}}
+\label{rule-universe}
+\frac{}{\Gamma \entails \Universe_i \synth \Universe_{i+1}}
+\end{equation}
+
+\begin{equation}
+\tag{\ruleName{Primitive}}
+\label{rule-primitive}
+\frac{K \in \{\NatTy,\AtomTy,\UnitTy,\EmptyTy\}}
+     {\Gamma \entails K \synth \Universe_0}
+\end{equation}
+
+\end{minipage}
+
+The hierarchy is non-cumulative. For example,
+\(\NatTy \checks \Universe_0\) succeeds and
+\(\NatTy \checks \Universe_1\) fails.
+\(\Universe_0 \checks \Universe_1\) succeeds, whereas
+\(\Universe_0 \checks \Universe_0\) and
+\(\Universe_0 \checks \Universe_2\) fail. The level of a type must be
+established by synthesis; implementations must not guess membership in a
+larger universe merely because it is available.
+
+\section{Dependent functions}\label{dependent-functions}
+
+\begin{minipage}{\linewidth}
+
+\begin{equation}
+\tag{\ruleName{Pi}}
+\label{rule-pi}
+\frac{\Gamma \entails A\;\mathsf{type}_i \qquad \Gamma,x:A \entails B\;\mathsf{type}_j}
+     {\Gamma \entails \Pi(x:A).\,B \synth \Universe_{\max(i,j)}}
+\end{equation}
+
+\begin{equation}
+\tag{\ruleName{Lam}}
+\label{rule-lam}
+\frac{\Gamma,x:A \entails t \checks B}
+     {\Gamma \entails \lambda x.\,t \checks \Pi(x:A).\,B}
+\end{equation}
+
+\begin{equation}
+\tag{\ruleName{App}}
+\label{rule-app}
+\frac{\Gamma \entails f \synth \Pi(x:A).\,B \qquad \Gamma \entails u \checks A}
+     {\Gamma \entails f\,u \synth \substitute{B}{u}{x}}
+\end{equation}
+
+\end{minipage}
+
+The source lambda parameter and the expected function's parameter may
+have different names. Rule \hyperref[rule-lam]{Lam} aligns their binding
+identities before checking the body. Application evaluates the checked
+argument to instantiate the codomain family.
+
+A function whose domain is \texttt{U0} accepts small types such as
+\texttt{Nat}. It cannot accept \texttt{U0}, whose type is \texttt{U1}.
+Such functions are fixed at their written universe levels.
+
+\section{Dependent pairs}\label{dependent-pairs}
+
+\begin{minipage}{\linewidth}
+
+\begin{equation}
+\tag{\ruleName{Sigma}}
+\label{rule-sigma}
+\frac{\Gamma \entails A\;\mathsf{type}_i \qquad \Gamma,x:A \entails B\;\mathsf{type}_j}
+     {\Gamma \entails \Sigma(x:A).\,B \synth \Universe_{\max(i,j)}}
+\end{equation}
+
+\begin{equation}
+\tag{\ruleName{Pair}}
+\label{rule-pair}
+\frac{\Gamma \entails a \checks A \qquad \Gamma \entails d \checks \substitute{B}{a}{x}}
+     {\Gamma \entails \langle a,d\rangle \checks \Sigma(x:A).\,B}
+\end{equation}
+
+\begin{equation}
+\tag{\ruleName{Car}}
+\label{rule-car}
+\frac{\Gamma \entails p \synth \Sigma(x:A).\,B}
+     {\Gamma \entails \mathsf{car}(p) \synth A}
+\end{equation}
+
+\begin{equation}
+\tag{\ruleName{Cdr}}
+\label{rule-cdr}
+\frac{\Gamma \entails p \synth \Sigma(x:A).\,B}
+     {\Gamma \entails \mathsf{cdr}(p) \synth \substitute{B}{\mathsf{car}(p)}{x}}
+\end{equation}
+
+\end{minipage}
+
+Both pair checking and second projection instantiate the family using
+the semantic first component. Its printed or eta-expanded form is not
+substituted back into source and rechecked to determine the second
+component's type.
+
+\section{Natural numbers and
+induction}\label{natural-numbers-and-induction}
+
+\begin{minipage}{\linewidth}
+
+\begin{equation}
+\tag{\ruleName{Zero}}
+\label{rule-zero}
+\frac{}{\Gamma \entails \zeroTerm \checks \NatTy}
+\end{equation}
+
+\begin{equation}
+\tag{\ruleName{Add1}}
+\label{rule-add1}
+\frac{\Gamma \entails n \checks \NatTy}
+     {\Gamma \entails \succTerm(n) \checks \NatTy}
+\end{equation}
+
+\end{minipage}
+
+Induction uses a family \texttt{M} over \texttt{Nat}. Define its step
+type by:
+
+\[
+\operatorname{Step}(M)
+= \Pi(k:\NatTy).\,\Pi(ih:M(k)).\,M(\succTerm(k)).
+\]
+
+\begin{minipage}{\linewidth}
+
+Here \(\succTerm(k)\) is metanotation for the successor value. The
+induction rule is:
+
+\begin{equation}
+\tag{\ruleName{Ind-Nat}}
+\label{rule-ind-nat}
+\frac{\begin{gathered}
+  \Gamma \entails n \checks \NatTy
+  \qquad \Gamma \entails M\;\mathsf{family}_i(\NatTy) \\
+  \Gamma \entails b \checks M(\zeroTerm)
+  \qquad \Gamma \entails s \checks \operatorname{Step}(M)
+\end{gathered}}
+{\Gamma \entails \mathsf{ind\text{-}Nat}(n;M;b;s) \synth M(n)}
+\end{equation}
+
+\end{minipage}
+
+The step receives the predecessor and the induction hypothesis, in that
+order. The motive universe \texttt{i} is unrestricted. In particular,
+induction may compute types, including universes. A motive returning
+\texttt{U1} has codomain universe \texttt{U2}, because
+\texttt{U1\ :\ U2}.
+
+\subsection{Inferring the universe of a
+motive}\label{inferring-the-universe-of-a-motive}
+
+\begin{minipage}{\linewidth}
+
+The auxiliary family judgment has two algorithmic cases:
+
+\begin{equation}
+\tag{\ruleName{Family-Lam}}
+\label{rule-family-lam}
+\frac{\Gamma,x:A \entails B\;\mathsf{type}_i}
+     {\Gamma \entails \lambda x.\,B\;\mathsf{family}_i(A)}
+\end{equation}
+
+\begin{equation}
+\tag{\ruleName{Family-Synth}}
+\label{rule-family-synth}
+\frac{\begin{gathered}
+  M \text{ is not a syntactic lambda} \\
+  \Gamma \entails M \synth \Pi(x:D).\,C
+  \qquad \Gamma \entails D \equiv A\;\mathsf{type} \\
+  \substitute{C}{\widehat{x}}{x} \Downarrow \Universe_i
+\end{gathered}}
+{\Gamma \entails M\;\mathsf{family}_i(A)}
+\end{equation}
+
+\end{minipage}
+
+In the last premise, \(\widehat{x}\) is a fresh neutral of type \(A\)
+used to open the codomain family; evaluation takes place in that
+extended environment.
+
+Rules \hyperref[rule-family-lam]{Family-Lam} and
+\hyperref[rule-family-synth]{Family-Synth} infer one concrete level for
+the family, without trying successively larger universes. A named or
+annotated motive must synthesize a function whose domain matches
+\texttt{A} and whose opened codomain evaluates to a universe. A direct
+lambda may instead infer the level from its body's synthesized type.
+Thus checking-only motive lambdas are supported without giving all
+lambdas a general synthesis rule.
+
+\section{Equality and transport}\label{equality-and-transport}
+
+\begin{minipage}{\linewidth}
+
+Equality types have two endpoints of the same type:
+
+\begin{equation}
+\tag{\ruleName{Eq}}
+\label{rule-eq}
+\frac{\Gamma \entails A\;\mathsf{type}_i \qquad
+      \Gamma \entails a \checks A \qquad \Gamma \entails b \checks A}
+     {\Gamma \entails a =_A b \synth \Universe_i}
+\end{equation}
+
+\begin{equation}
+\tag{\ruleName{Same}}
+\label{rule-same}
+\frac{\Gamma \entails a \equiv b : A}
+     {\Gamma \entails \reflTerm \checks a =_A b}
+\end{equation}
+
+\end{minipage}
+
+\texttt{same} carries no explicit endpoint. The expected equality type
+supplies both endpoints, and they must be definitionally equal. A proof
+variable of type \texttt{(=\ A\ a\ b)} does not itself make \texttt{a}
+and \texttt{b} definitionally equal.
+
+\begin{minipage}{\linewidth}
+
+Transport moves a term from the family at the left endpoint to the
+family at the right endpoint:
+
+\begin{equation}
+\tag{\ruleName{Replace}}
+\label{rule-replace}
+\frac{\begin{gathered}
+  \Gamma \entails p \synth a =_A b
+  \qquad \Gamma \entails M\;\mathsf{family}_i(A) \\
+  \Gamma \entails v \checks M(a)
+\end{gathered}}
+{\Gamma \entails \mathsf{replace}(p;M;v) \synth M(b)}
+\end{equation}
+
+\end{minipage}
+
+The equality proof must synthesize its type. For example, a literal
+\texttt{same} in this position needs an annotation. The motive may live
+in any universe, independently of the universe containing \texttt{A}.
+
+\section{Unit empty type and atoms}\label{unit-empty-type-and-atoms}
+
+\begin{minipage}{\linewidth}
+
+\begin{equation}
+\tag{\ruleName{Sole}}
+\label{rule-sole}
+\frac{}{\Gamma \entails \unitTerm \checks \UnitTy}
+\end{equation}
+
+\begin{equation}
+\tag{\ruleName{Ind-Absurd}}
+\label{rule-ind-absurd}
+\frac{\Gamma \entails p \checks \EmptyTy
+      \qquad \Gamma \entails A\;\mathsf{type}_i}
+     {\Gamma \entails \mathsf{ind\text{-}Absurd}(p;A) \synth A}
+\end{equation}
+
+\begin{equation}
+\tag{\ruleName{Quote}}
+\label{rule-quote}
+\frac{}{\Gamma \entails \mathsf{quote}(a) \checks \AtomTy}
+\end{equation}
+
+\end{minipage}
+
+\texttt{Absurd} has no introduction form. Its eliminator accepts a
+target type in any universe; the target is a type, rather than a
+function from an impossible value. Atoms are uninterpreted symbols with
+equality determined by their symbol names after reader alias
+normalization. The language has no atom eliminator.
+
+\section{Evaluation and computation}\label{evaluation-and-computation}
+
+Evaluation uses lexical environments. A lambda evaluates to a closure
+containing its body and environment. \texttt{Pi} and \texttt{Sigma}
+evaluate their domains and retain closures for their dependent families.
+An annotation evaluates to its body; its type has already been validated
+by the checker.
+
+Unknown local variables evaluate to typed neutral variables. Definitions
+evaluate to their stored values. Functions and eliminators compute when
+their input exposes a suitable constructor; otherwise they preserve a
+typed neutral computation. Type checking evaluates types before
+inspecting their constructors.
+
+\begin{minipage}{\linewidth}
+
+The following equations describe computation on well-typed, elaborated
+terms. The symbol \(\computes\) denotes a computation step.
+
+\begin{equation}
+\label{eq-computation}
+\begin{aligned}
+(t:A) &\computes t, \\
+(\lambda x.\,t)\,u &\computes \substitute{t}{u}{x}, \\
+\mathsf{car}(\langle a,d\rangle) &\computes a, \\
+\mathsf{cdr}(\langle a,d\rangle) &\computes d, \\
+\mathsf{ind\text{-}Nat}(\zeroTerm;M;b;s) &\computes b, \\
+\mathsf{ind\text{-}Nat}(\succTerm(n);M;b;s)
+  &\computes s\,n\,(\mathsf{ind\text{-}Nat}(n;M;b;s)), \\
+\mathsf{replace}((\reflTerm:a=_A a);M;v) &\computes v, \\
+x &\computes v \qquad (x:A:=v\text{ in }\Gamma).
+\end{aligned}
+\end{equation}
+
+\end{minipage}
+
+The displayed transport annotation identifies the type of \texttt{same};
+annotations are erased during evaluation. More generally, transport
+computes on any proof whose value is \texttt{same}, with definitionally
+equal endpoints. There is no reduction on an unknown equality proof and
+no constructor reduction for \texttt{ind-Absurd}.
+
+The
+\hyperref[eq-computation]{computation equations (Equation~\ref*{eq-computation})}
+are type-directed semantic equations. They do not require every
+intermediate expression, after erasing annotations, to synthesize a type
+when submitted afresh as surface syntax.
+
+\subsection{Values and neutral
+computations}\label{values-and-neutral-computations}
+
+The semantic domain must distinguish:
+
+\begin{itemize}
+\tightlist
+\item
+  Function and pair types with dependent family closures, lambda
+  closures, and pair values.
+\item
+  The four primitive type values, universe values with explicit levels,
+  zero, successors, equality types with semantic endpoints,
+  \texttt{same}, \texttt{sole}, and atoms.
+\item
+  Neutral values carrying both a semantic type and a blocked
+  computation.
+\end{itemize}
+
+\begin{minipage}{\linewidth}
+
+\begin{definition}[Neutrals and typed semantic operands]\label{def-neutrals}
+A neutral computation \(q\) records an elimination blocked on an unknown
+value. Each stored operand \(w=\langle A;v\rangle_{\mathrm{nf}}\) pairs
+a semantic value \(v\) with its semantic type \(A\); it is not an
+object-language pair or syntax.
+\end{definition}
+
+\begin{equation}
+\label{eq-neutrals}
+\begin{aligned}
+q \mathrel{::=}&\;x \mid \operatorname{app}(q,w)
+  \mid \operatorname{car}(q) \mid \operatorname{cdr}(q) \\
+&\mid \operatorname{indNat}_i(q,w_M,w_b,w_s) \\
+&\mid \operatorname{replace}_i(q,w_M,w_b)
+  \mid \operatorname{indAbsurd}_i(q,w_A), \\
+w \mathrel{::=}&\;\langle A;v\rangle_{\mathrm{nf}}.
+\end{aligned}
+\end{equation}
+
+\end{minipage}
+
+The
+\hyperref[eq-neutrals]{neutral grammar (Equation~\ref*{eq-neutrals})}
+uses the typed operands of the
+\hyperref[def-neutrals]{neutral definition (Definition~\ref*{def-neutrals})}
+to retain the information needed for read-back.
+
+For example, applying a neutral function of type \(\Pi(x:A).\,B\) to a
+value \(u\) produces a neutral result of type \(\substitute{B}{u}{x}\)
+and stores the argument together with type \(A\). The types of neutral
+projections follow rules \hyperref[rule-car]{Car} and
+\hyperref[rule-cdr]{Cdr}.
+
+The index \(i\) records the universe of the motive, or of the target
+type for empty elimination. Evaluation and neutral read-back preserve
+it. The stored induction and transport motives have type
+\(\Pi(x:A).\,\Universe_i\); the stored empty eliminator target has type
+\(\Universe_i\). The
+\hyperref[appendix-elaboration]{elaboration requirements (Section~\ref*{appendix-elaboration})}
+describe how these indices are supplied by the checker.
+
+\section{Normalization and definitional
+equality}\label{normalization-and-definitional-equality}
+
+Normalization first evaluates and then reads values back into syntax.
+Read-back is type directed and also traverses suspended families, so it
+normalizes under binders. It must generate names that cannot capture any
+free variable.
+
+\begin{minipage}{\linewidth}
+
+\begin{definition}[Typed read-back]\label{def-read-back}
+Write \(\readTerm{\Gamma}(A,v)\) for term read-back at semantic type
+\(A\), \(\readType{\Gamma}(A)\) for read-back of a semantic type, and
+\(\readNeutral{\Gamma}(q)\) for neutral read-back. Semantic function and
+pair types are written \(\Pi(A,B)\) and \(\Sigma(A,B)\), where \(B\) is
+a family closure. In the equations below, \(\widehat{x}:A\) is a fresh
+typed neutral, and \(a=\mathsf{car}(p)\) in the dependent pair case.
+\end{definition}
+
+\begin{equation}
+\label{eq-read-back}
+\begin{aligned}
+\readTerm{\Gamma}(\NatTy,\zeroTerm)
+  &= \zeroTerm, \\
+\readTerm{\Gamma}(\NatTy,\succTerm(v))
+  &= \succTerm(\readTerm{\Gamma}(\NatTy,v)), \\
+\readTerm{\Gamma}(\Pi(A,B),f)
+  &= \lambda x.\,\readTerm{\Gamma,x:A}(B(\widehat{x}),f(\widehat{x})), \\
+\readTerm{\Gamma}(\Sigma(A,B),p)
+  &= \langle \readTerm{\Gamma}(A,a),\readTerm{\Gamma}(B(a),\mathsf{cdr}(p))\rangle, \\
+\readTerm{\Gamma}(\UnitTy,v)
+  &= \unitTerm, \\
+\readTerm{\Gamma}(\EmptyTy,\operatorname{neutral}(\EmptyTy,q))
+  &= (\readNeutral{\Gamma}(q):\EmptyTy), \\
+\readTerm{\Gamma}(a=_A b,\reflTerm)
+  &= \reflTerm, \\
+\readTerm{\Gamma}(\AtomTy,\mathsf{quote}(a))
+  &= \mathsf{quote}(a), \\
+\readTerm{\Gamma}(\Universe_i,A)
+  &= \readType{\Gamma}(A), \\
+\readTerm{\Gamma}(A,\operatorname{neutral}(A,q))
+  &= \readNeutral{\Gamma}(q) \qquad\text{otherwise}.
+\end{aligned}
+\end{equation}
+
+\end{minipage}
+
+In
+\hyperref[eq-read-back]{term read-back (Equation~\ref*{eq-read-back})},
+the function, pair, and unit cases take priority over the final neutral
+case. Consequently, read-back eta-expands neutral functions and pairs
+and sends every inhabitant of \texttt{Trivial} to \texttt{sole}.
+
+Type read-back preserves universe levels and reconstructs \texttt{Pi},
+\texttt{Sigma}, equality, primitive types, and neutral types. To read a
+dependent type's body it applies the family closure to a fresh neutral.
+Equality endpoints are read at their underlying type. Type read-back
+does not assume all types inhabit \texttt{U0}, and quoting a type is not
+itself a check of universe membership.
+
+Neutral read-back recursively reconstructs its eliminator or application
+and reads each stored operand at its stored type. The target of a
+neutral \texttt{ind-Absurd} is reconstructed with an \texttt{Absurd}
+annotation. This retains the empty-type equality rule when an impossible
+value is nested in an eliminator.
+
+\subsection{Comparing normal forms}\label{comparing-normal-forms}
+
+\begin{minipage}{\linewidth}
+
+\begin{definition}[Comparison of normal forms]\label{def-normal-comparison}
+Let \(\nfEq\) compare normal forms structurally, modulo bound-variable
+renaming and this additional rule:
+
+\[
+(t:\EmptyTy) \nfEq (u:\EmptyTy).
+\]
+
+This rule applies recursively wherever such subexpressions occur. Free
+variables must have the same binding identity, explicit universe terms
+\texttt{Ui} must have the same level, and quoted symbols must be equal.
+Comparison ignores source locations and the inferred universe indices
+attached to eliminators. Read-back preserves those indices in elaborated
+terms, and checking source infers them anew. This comparison includes
+more than alpha-equivalence because of the \texttt{Absurd} rule.
+\end{definition}
+
+\end{minipage}
+
+\begin{minipage}{\linewidth}
+
+\begin{definition}[Definitional equality]\label{def-conversion}
+Definitional equality compares the
+\hyperref[def-read-back]{typed read-back (Definition~\ref*{def-read-back})}
+of evaluated terms using
+\hyperref[def-normal-comparison]{normal-form comparison (Definition~\ref*{def-normal-comparison})}.
+The comparisons presuppose well-typed operands and well-formed types.
+\end{definition}
+
+\begin{equation}
+\label{eq-conversion}
+\begin{aligned}
+\Gamma \entails t \equiv u : A
+&\iff \readTerm{\Gamma}(A,\evaluate{\Gamma}{t})
+      \nfEq \readTerm{\Gamma}(A,\evaluate{\Gamma}{u}), \\
+\Gamma \entails A \equiv B\;\mathsf{type}
+&\iff \readType{\Gamma}(\evaluate{\Gamma}{A})
+      \nfEq \readType{\Gamma}(\evaluate{\Gamma}{B}).
+\end{aligned}
+\end{equation}
+
+\end{minipage}
+
+Here \(\evaluate{\Gamma}{t}\) denotes evaluation in the environment of
+\(\Gamma\), and \(A\) in term read-back denotes its semantic value.
+
+\begin{minipage}{\linewidth}
+
+The
+\hyperref[eq-conversion]{conversion criterion (Equation~\ref*{eq-conversion})}
+implements beta computation, unfolding of definitions, and the following
+eta equalities:
+
+\begin{equation}
+\label{eq-eta}
+\begin{aligned}
+f &\equiv \lambda x.\,f\,x : \Pi(x:A).\,B
+  && (x\text{ fresh}), \\
+p &\equiv \langle\mathsf{car}(p),\mathsf{cdr}(p)\rangle : \Sigma(x:A).\,B, \\
+t &\equiv \unitTerm : \UnitTy, \\
+t &\equiv u : \EmptyTy.
+\end{aligned}
+\end{equation}
+
+\end{minipage}
+
+There is no general equality-proof irrelevance rule: two neutral proofs
+of the same equality type are not automatically definitionally equal.
+There is no rule equating distinct atoms, distinct universe levels, or
+distinct natural numbers. No commuting conversions beyond the specified
+read-back comparison are required.
+
+\section{Programs and observable
+results}\label{programs-and-observable-results}
+
+Top-level forms are processed sequentially. For \texttt{(define\ x\ t)},
+the checker synthesizes a type for \texttt{t}, evaluates the elaborated
+term, and extends the context with a transparent definition. The name
+must not already exist in the top-level context and is not in scope in
+its own body. Forward references and recursive definitions are rejected.
+Local lambda parameters may still shadow definitions.
+
+\begin{minipage}{\linewidth}
+
+A definition produces no expression result. A top-level expression
+synthesizes its type and produces an annotated normal form:
+
+\begin{equation}
+\label{eq-result}
+\bigl(\readTerm{\Gamma}(A,v):\readType{\Gamma}(A)\bigr).
+\end{equation}
+
+\end{minipage}
+
+Here \(A\) is its evaluated synthesized type and \(v\) its evaluated
+value. The notation follows
+\hyperref[def-read-back]{typed read-back (Definition~\ref*{def-read-back})}.
+The
+\hyperref[appendix-frontend]{frontend conventions (Appendix~\ref*{appendix-frontend})}
+specify printing.
+
+A submission containing multiple forms is atomic. If reading, typing,
+evaluation, or result construction fails, the session retains its
+previous context and publishes no successful result from that
+submission. On success, its definitions and expression results are
+committed together. Error wording and the terminal's editing behavior
+are outside the language contract.
+
+\clearpage
+
+\section{Conformance examples}\label{conformance-examples}
+
+Each block below is an independent submission in an empty context.
+\texttt{expect} comments give expression results in constructor
+notation, modulo binder names. \texttt{reject} comments indicate
+submissions that must fail. These examples use core syntax rather than
+the optional numeral convenience.
+
+\subsection{Universe levels}\label{universe-levels}
+
+\begin{minipage}{\linewidth}
+\begin{Verbatim}[fontsize=\footnotesize,breaklines=true,breakanywhere=true]
+Nat
+U
+U1
+(the U1 U0)
+; expect: (the U0 Nat)
+; expect: (the U1 U0)
+; expect: (the U2 U1)
+; expect: (the U1 U0)
+\end{Verbatim}
+\end{minipage}
+
+\begin{minipage}{\linewidth}
+\begin{Verbatim}[fontsize=\footnotesize,breaklines=true,breakanywhere=true]
+(the U0 U0)
+; reject: a universe does not inhabit itself
+\end{Verbatim}
+\end{minipage}
+
+\begin{minipage}{\linewidth}
+\begin{Verbatim}[fontsize=\footnotesize,breaklines=true,breakanywhere=true]
+(the U1 Nat)
+; reject: universes are not cumulative
+\end{Verbatim}
+\end{minipage}
+
+\begin{minipage}{\linewidth}
+\begin{Verbatim}[fontsize=\footnotesize,breaklines=true,breakanywhere=true]
+(Pi ((A U0)) A)
+(Sigma ((n Nat)) U1)
+(= U0 Nat Nat)
+; expect: (the U1 (Pi ((A U0)) A))
+; expect: (the U2 (Sigma ((n Nat)) U1))
+; expect: (the U1 (= U0 Nat Nat))
+\end{Verbatim}
+\end{minipage}
+
+\subsection{Dependent functions and
+pairs}\label{dependent-functions-and-pairs}
+
+\begin{minipage}{\linewidth}
+\begin{Verbatim}[fontsize=\footnotesize,breaklines=true,breakanywhere=true]
+(define id
+  (the (Pi ((A U0)) (Pi ((x A)) A))
+    (lambda (A) (lambda (x) x))))
+(id Nat (add1 zero))
+(the (Sigma ((A U0)) A) (cons Nat zero))
+; expect: (the Nat (add1 zero))
+; expect: (the (Sigma ((A U0)) A) (cons Nat zero))
+\end{Verbatim}
+\end{minipage}
+
+\begin{minipage}{\linewidth}
+\begin{Verbatim}[fontsize=\footnotesize,breaklines=true,breakanywhere=true]
+(define id
+  (the (Pi ((A U0)) (Pi ((x A)) A))
+    (lambda (A) (lambda (x) x))))
+(id U0 Nat)
+; reject: id requires a type in U0 and U0 inhabits U1
+\end{Verbatim}
+\end{minipage}
+
+\begin{minipage}{\linewidth}
+\begin{Verbatim}[fontsize=\footnotesize,breaklines=true,breakanywhere=true]
+zero
+; reject: a checking-only constructor needs an expected type
+\end{Verbatim}
+\end{minipage}
+
+\subsection{Equality and higher universe
+elimination}\label{equality-and-higher-universe-elimination}
+
+\begin{minipage}{\linewidth}
+\begin{Verbatim}[fontsize=\footnotesize,breaklines=true,breakanywhere=true]
+(the (= Nat zero zero) same)
+(replace (the (= Nat zero zero) same) (lambda (_) Nat) (add1 zero))
+(ind-Nat (add1 zero) (lambda (_) U1) U0
+  (lambda (pred) (lambda (ih) U0)))
+; expect: (the (= Nat zero zero) same)
+; expect: (the Nat (add1 zero))
+; expect: (the U1 U0)
+\end{Verbatim}
+\end{minipage}
+
+\begin{minipage}{\linewidth}
+\begin{Verbatim}[fontsize=\footnotesize,breaklines=true,breakanywhere=true]
+(the (= Nat zero (add1 zero)) same)
+; reject: the endpoints are not definitionally equal
+\end{Verbatim}
+\end{minipage}
+
+\subsection{Eta equality and blocked
+computations}\label{eta-equality-and-blocked-computations}
+
+\begin{minipage}{\linewidth}
+\begin{Verbatim}[fontsize=\footnotesize,breaklines=true,breakanywhere=true]
+(the (Pi ((x Trivial)) (= Trivial x sole)) (lambda (x) same))
+(the (Pi ((x Absurd)) (Pi ((y Absurd)) (= Absurd x y)))
+  (lambda (x) (lambda (y) same)))
+; expect: (the (Pi ((x Trivial)) (= Trivial sole sole)) (lambda (x) same))
+; expect: (the (Pi ((x Absurd)) (Pi ((y Absurd)) (= Absurd (the Absurd x) (the Absurd y)))) (lambda (x) (lambda (y) same)))
+\end{Verbatim}
+\end{minipage}
+
+\begin{minipage}{\linewidth}
+\begin{Verbatim}[fontsize=\footnotesize,breaklines=true,breakanywhere=true]
+(the (Pi ((n Nat)) U1)
+  (lambda (n)
+    (ind-Nat n (lambda (_) U1) U0
+      (lambda (pred) (lambda (ih) U0)))))
+; expect: (the (Pi ((n Nat)) U1) (lambda (n) (ind-Nat n (lambda (_) U1) U0 (lambda (pred) (lambda (ih) U0)))))
+\end{Verbatim}
+\end{minipage}
+
+Conformance also requires capture-free normalization under shadowing,
+exact domain checking for motives, and rejection of duplicate
+definitions. A normalized annotated result must be accepted when
+submitted again in the same context and must normalize to an equivalent
+result. Implementations must retain this property for neutral induction,
+transport, and empty elimination at higher universes.
+
+\clearpage
+\appendix
+
+\section{Frontend conventions}\label{appendix-frontend}
+
+\subsection{Reader conventions}\label{reader-conventions}
+
+Source consists of S-expressions. Whitespace separates tokens, and a
+semicolon starts a comment extending to the end of the line. Identifiers
+are nonempty symbol tokens excluding keywords and universe tokens.
+Symbols contain no whitespace, parentheses, apostrophes, or semicolons.
+
+\begin{minipage}{\linewidth}
+
+The reader accepts these alternate spellings:
+
+\begin{center}
+\begin{minipage}{\linewidth}
+\small
+\begin{tabularx}{\linewidth}{@{}XX@{}}
+\toprule
+Input & Canonical meaning \\
+\midrule
+\texttt{Pi}, \texttt{Π} & Dependent function binder \\
+\texttt{Sigma}, \texttt{Σ} & Dependent pair binder \\
+\texttt{lambda}, \texttt{λ} & Lambda binder \\
+\texttt{U} & \texttt{U0} \\
+\texttt{U01} & \texttt{U1} \\
+\texttt{\textquotesingle{}a} & \texttt{(quote\ a)} \\
+\texttt{(f\ a\ b)} & \texttt{((f\ a)\ b)} \\
+\bottomrule
+\end{tabularx}
+\end{minipage}
+\end{center}
+
+\end{minipage}
+
+Applications associate to the left. Binders introduce exactly one
+parameter; multiple parameters require nested binders. Parentheses do
+not provide an extra grouping form: \texttt{(f)} and \texttt{()} are
+malformed.
+
+All constructor names, \texttt{define}, \texttt{the}, the binder
+spellings, \texttt{quote}, and every token consisting of \texttt{U}
+followed by one or more ASCII decimal digits are reserved. \texttt{U}
+itself is reserved. A keyword cannot be used as a binder or definition
+name, but can be quoted. For compatibility with the Python reader, the
+aliases \texttt{Pi}, \texttt{Sigma}, and \texttt{lambda} are
+canonicalized even inside quotes. Universe aliases inside quotes remain
+symbols: \texttt{\textquotesingle{}U} and \texttt{\textquotesingle{}U0}
+are distinct atoms.
+
+\texttt{define} is allowed only at the top level. Every constructor has
+exactly the arity shown in the grammar. A keyword with malformed
+arguments is a syntax error rather than an ordinary application.
+
+\subsection{Decimal numeral
+convenience}\label{decimal-numeral-convenience}
+
+\begin{minipage}{\linewidth}
+
+The interactive frontend accepts a nonnegative ASCII decimal numeral
+\texttt{n} as sugar for \texttt{(the\ Nat\ numeral(n))}, where:
+
+\begin{equation}
+\label{eq-numerals}
+\begin{aligned}
+\operatorname{numeral}(0) &= \zeroTerm, \\
+\operatorname{numeral}(n+1) &= \succTerm(\operatorname{numeral}(n)).
+\end{aligned}
+\end{equation}
+
+\end{minipage}
+
+This annotation makes decimal literals synthesize \texttt{Nat}.
+Constructor syntax \texttt{zero} and \texttt{(add1\ t)} remains
+checking-only. Numeral expansion is a frontend operation, separate from
+the core grammar and checker. It does not expand quoted data:
+\texttt{\textquotesingle{}23} is an atom. A frontend using this
+convenience treats numeric tokens as numerals rather than variable
+names. The \hyperref[conformance-examples]{conformance examples} use
+constructor syntax and do not require this convenience.
+
+\subsection{Printing}\label{printing}
+
+Printed universes always show explicit levels; binders may use the
+canonical Unicode spellings. A frontend may abbreviate concrete natural
+constructors as decimals. Fresh binder names and whitespace are not
+semantically significant.
+
+\section{Reference implementation map}\label{appendix-reference}
+
+\subsection{Elaboration metadata}\label{appendix-elaboration}
+
+The checker elaborates each eliminator with its inferred motive level.
+For \texttt{ind-Absurd}, this is the level of its target type. These
+indices are internal annotations, omitted from surface syntax. They must
+be computed anew when source is checked; callers cannot override typing
+by supplying a claimed level.
+
+\subsection{Python reference files}\label{python-reference-files}
+
+\begin{minipage}{\linewidth}
+
+The sibling Python implementation provides concrete regression cases for
+this contract:
+
+\begin{center}
+\begin{minipage}{\linewidth}
+\small
+\begin{tabularx}{\linewidth}{@{}XX@{}}
+\toprule
+Concern & Reference files relative to this document \\
+\midrule
+Syntax and reader & \href{../../pie/src/pie/syntax.py}{syntax.py},
+\href{../../pie/src/pie/parser.py}{parser.py},
+\href{../../pie/src/pie/sexpr.py}{sexpr.py} \\
+Contexts and elaboration & \href{../../pie/src/pie/context.py}{context.py},
+\href{../../pie/src/pie/checker.py}{checker.py} \\
+Values and computation & \href{../../pie/src/pie/values.py}{values.py},
+\href{../../pie/src/pie/evaluator.py}{evaluator.py} \\
+Read-back and comparison & \href{../../pie/src/pie/normalize.py}{normalize.py},
+\href{../../pie/src/pie/alpha.py}{alpha.py} \\
+Programs and sessions & \href{../../pie/src/pie/program.py}{program.py},
+\href{../../pie/src/pie/session.py}{session.py} \\
+Universe regressions & \href{../../pie/tests/test_universes.py}{test\_universes.py} \\
+Tartlet regressions & \texttt{../../pie/tests/test\_tartlet\_*.py} \\
+\bottomrule
+\end{tabularx}
+\end{minipage}
+\end{center}
+
+\end{minipage}
+
+Implementation choices such as names versus indices, closure
+representation, and the representation of recursive computations do not
+change these rules. Such choices belong in implementation documentation.
+
+\end{document}

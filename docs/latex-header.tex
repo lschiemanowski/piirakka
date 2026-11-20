@@ -1,0 +1,40 @@
+% Embedded in the generated standalone LaTeX document by Pandoc.
+\usepackage{fvextra}
+\usepackage{microtype}
+\usepackage{amsthm}
+\usepackage{tabularx}
+\usepackage{booktabs}
+\setlength{\emergencystretch}{3em}
+\fvset{breaksymbolleft={}}
+\numberwithin{equation}{section}
+\theoremstyle{definition}
+\newtheorem{definition}{Definition}[section]
+
+% Object-language notation. Markdown uses the expanded forms; the Lua filter
+% translates those forms to these commands in the standalone LaTeX output.
+\newcommand{\Universe}{\mathcal{U}}
+\newcommand{\entails}{\vdash}
+\newcommand{\synth}{\Rightarrow}
+\newcommand{\checks}{\Leftarrow}
+\newcommand{\substitute}[3]{#1[#2/#3]}
+\newcommand{\evaluate}[2]{\lbrack\!\lbrack #2\rbrack\!\rbrack_{#1}}
+\newcommand{\readTerm}[1]{R_{#1}}
+\newcommand{\readType}[1]{Q_{#1}}
+\newcommand{\readNeutral}[1]{N_{#1}}
+\newcommand{\nfEq}{\approx_{\mathrm{nf}}}
+\newcommand{\computes}{\longmapsto}
+\newcommand{\NatTy}{\mathsf{Nat}}
+\newcommand{\AtomTy}{\mathsf{Atom}}
+\newcommand{\UnitTy}{\mathsf{Trivial}}
+\newcommand{\EmptyTy}{\mathsf{Absurd}}
+\newcommand{\zeroTerm}{\mathsf{zero}}
+\newcommand{\succTerm}{\mathsf{add1}}
+\newcommand{\reflTerm}{\mathsf{same}}
+\newcommand{\unitTerm}{\mathsf{sole}}
+\newcommand{\ruleName}[1]{\textnormal{#1}}
+% Leave room for two-digit section numbers in the table of contents.
+\makeatletter
+\renewcommand{\l@section}{\addvspace{0.4em}\@dottedtocline{1}{0em}{2.5em}}
+\renewcommand{\l@subsection}{\@dottedtocline{2}{2.5em}{3em}}
+\makeatother
+\AddToHook{cmd/tableofcontents/after}{\clearpage}
