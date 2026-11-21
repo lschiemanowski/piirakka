@@ -1,0 +1,18 @@
+name = "piirakka-book"
+defaultTargets = ["piirakka-book"]
+
+[[require]]
+name = "piirakka"
+path = ".."
+
+[[require]]
+name = "verso"
+git = "https://github.com/leanprover/verso.git"
+rev = "v4.35.0"
+
+[[lean_lib]]
+name = "PiirakkaBook"
+
+[[lean_exe]]
+name = "piirakka-book"
+root = "BookMain"
