@@ -1,0 +1,76 @@
+; Run with lake exe tartlet examples/division-by-two.tartlet.
+;
+; For every n, divide-by-two returns q and r, a witness that r < 2,
+; and a proof that n = 2*q + r.
+
+(define add-two
+  (the (Pi ((n Nat)) Nat)
+    (lambda (n) (add1 (add1 n)))))
+
+; Recurse on the first summand so adding two to it reduces directly.
+(define plus
+  (the (Pi ((a Nat)) (Pi ((b Nat)) Nat))
+    (lambda (a)
+      (lambda (b)
+        (ind-Nat a (lambda (k) Nat) b
+          (lambda (k) (lambda (sum) (add1 sum))))))))
+
+(define double
+  (the (Pi ((q Nat)) Nat)
+    (lambda (q)
+      (ind-Nat q (lambda (k) Nat) zero
+        (lambda (k) (lambda (twice) (add-two twice)))))))
+
+; A strict inequality a < b supplies a gap with a + (gap + 1) = b.
+(define Less
+  (the (Pi ((a Nat)) (Pi ((b Nat)) U0))
+    (lambda (a)
+      (lambda (b)
+        (Sigma ((gap Nat)) (= Nat (plus a (add1 gap)) b))))))
+
+(define DivisionByTwo
+  (the (Pi ((n Nat)) U0)
+    (lambda (n)
+      (Sigma ((q Nat))
+        (Sigma ((r Nat))
+          (Sigma ((bound (Less r 2)))
+            (= Nat n (plus (double q) r))))))))
+
+; Adding two increases the quotient by one and keeps the remainder.
+; Transport carries the old equation through two successors.
+(define advance
+  (the (Pi ((n Nat))
+         (Pi ((division (DivisionByTwo n))) (DivisionByTwo (add-two n))))
+    (lambda (n)
+      (lambda (division)
+        (cons (add1 (car division))
+          (cons (car (cdr division))
+            (cons (car (cdr (cdr division)))
+              (replace (cdr (cdr (cdr division)))
+                (lambda (m) (= Nat (add-two n) (add-two m)))
+                same))))))))
+
+; The induction carries answers for n and n+1 together. The next
+; pair keeps the answer for n+1 and uses advance to get n+2.
+(define Consecutive
+  (the (Pi ((n Nat)) U0)
+    (lambda (n)
+      (Sigma ((at-n (DivisionByTwo n))) (DivisionByTwo (add1 n))))))
+
+(define divide-by-two
+  (the (Pi ((n Nat)) (DivisionByTwo n))
+    (lambda (n)
+      (car
+        (ind-Nat n Consecutive
+          ; At 0 and 1 the quotient is zero. The bound witnesses use gaps 1 and 0.
+          (cons (cons zero (cons zero (cons (cons 1 same) same)))
+                (cons zero (cons 1    (cons (cons zero same) same))))
+          (lambda (k)
+            (lambda (answers)
+              (cons (cdr answers) (advance k (car answers))))))))))
+
+; Quotient and remainder of 6, then quotient and remainder of 7.
+(car (divide-by-two 6))
+(car (cdr (divide-by-two 6)))
+(car (divide-by-two 7))
+(car (cdr (divide-by-two 7)))

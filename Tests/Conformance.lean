@@ -17,10 +17,26 @@ private def expectRejection (session : Session) (label source : String) : IO Sou
   | .ok (_, outputs) =>
     throw (IO.userError s!"{label} unexpectedly succeeded with {reprStr outputs}")
 
+private def unaryNumeral (position : Position) : Nat → SExpr → SExpr
+  | 0, term => term
+  | value + 1, term => unaryNumeral position value (.list [.atom "add1" position, term] position)
+
+-- The spec writes nested numerals as constructors. Unfold their display
+-- sugar for structural comparison, preserving the symbols inside quotes.
+private def expandNumerals : SExpr → SExpr
+  | .atom name position =>
+    match name.toNat? with
+    | some value => unaryNumeral position value (.atom "zero" position)
+    | none => .atom name position
+  | .list (.atom "quote" _ :: rest) position => .list (.atom "quote" position :: rest) position
+  | .list items position => .list (items.map expandNumerals) position
+
 private def parseResult (names : Fin n → String) (source : String) : IO (Expr n) := do
   let result ← getResult source (readSExprs source)
   match result with
-  | [form] => getResult source (resolveExpr names form)
+  -- A top-level decimal already resolves to the annotated normal form.
+  | [.atom name position] => getResult source (resolveExpr names (.atom name position))
+  | [form] => getResult source (resolveExpr names (expandNumerals form))
   | _ => throw (IO.userError s!"expected one result expression in {source}")
 
 -- Comparing resolved syntax allows the printer to choose fresh binder names.
@@ -97,6 +113,16 @@ private def checkSurface : IO Unit := do
   let resolved ← parseResult names (printTerm names body)
   require (decide (resolved = body.eraseLevels)) "printing captured a free name"
 
+private def checkDecimalOutput : IO Unit := do
+  let (session, outputs) ← getResult "decimal output" (Session.empty.submit
+    ("0\n(the Nat (add1 (add1 zero)))\n(the (= Nat 12 12) same)\n" ++
+     "(the (Sigma ((n Nat)) Nat) (cons 12 34))\n" ++
+     "(the (Pi ((n Nat)) Nat) (lambda (n) (add1 n)))\n(the Atom '12)"))
+  let expected := ["0", "2", "(the (= Nat 12 12) same)", "(the (Sigma ((x0 Nat)) Nat) (cons 12 34))",
+    "(the (Pi ((x0 Nat)) Nat) (lambda (x0) (add1 x0)))", "(the Atom (quote 12))"]
+  require (outputs == expected) s!"unexpected decimal output: {reprStr outputs}"
+  checkRoundTrip session "decimal output" outputs
+
 private def checkShadowingAndEliminators : IO Unit := do
   let source := r#"
     (define x 2)
@@ -137,7 +163,7 @@ private def checkCli : IO Unit := do
     handle.putStr "(define keep 1)\nkeep\n"
     handle.flush
     let sharedCli := { stdinCli with args := stdinCli.args ++ #[path.toString, "-"] }
-    let initialOutput := "(the Nat (add1 zero))\n"
+    let initialOutput := "1\n"
     let accepted ← IO.Process.output sharedCli (some "keep\n")
     require (accepted.exitCode == 0 && accepted.stdout == initialOutput ++ initialOutput)
       s!"CLI did not share the session across submissions: {reprStr accepted.stdout} {accepted.stderr}"
@@ -155,8 +181,7 @@ private def checkRepl : IO Unit := do
     "(define spare 3) spare", ":quit", "Nat", ""]
   let result ← IO.Process.output cli (some script)
   let expected := String.intercalate "\n" [
-    "(the Nat (add1 zero))", "(the Nat (add1 zero))", "(the Atom (quote Π))",
-    "(the Nat (add1 (add1 (add1 zero))))", ""]
+    "1", "1", "(the Atom (quote Π))", "3", ""]
   require (result.exitCode == 0 && result.stdout == expected)
     s!"REPL failed to complete multiline input or recover: {reprStr result.stdout} {result.stderr}"
   let errors := result.stderr.splitOn "\n"
@@ -167,11 +192,33 @@ private def checkRepl : IO Unit := do
   require (incomplete.exitCode == 1 && incomplete.stdout.isEmpty && incomplete.stderr.contains "unclosed '('")
     s!"REPL failed to report an unfinished submission at EOF: {incomplete.stderr}"
 
+private def checkReplLoad : IO Unit := IO.FS.withTempDir fun directory => do
+  let first := directory / "first file.tartlet"
+  let failed := directory / "failed.tartlet"
+  let missing := directory / "missing.tartlet"
+  IO.FS.writeFile first "(define keep 1)\nkeep\n"
+  IO.FS.writeFile failed "(define spare 2)\nspare\nzero\n"
+  let script := String.intercalate "\n" [
+    ":load", s!":load {missing}", s!":load {first}",
+    s!":load {failed}", "spare", "(the Nat", s!":load {first}", "  keep)",
+    "(define :loaded keep)", ":loaded", ":quit", ""]
+  let cli : IO.Process.SpawnArgs := { cmd := "lake", args := #["-q", "exe", "tartlet", "--repl"] }
+  let result ← IO.Process.output cli (some script)
+  let expected := "1\n"
+  require (result.exitCode == 0 && result.stdout == expected ++ expected ++ expected)
+    s!"REPL load failed or leaked output: {reprStr result.stdout} {result.stderr}"
+  require (result.stderr.contains "usage: :load FILE" && result.stderr.contains s!"{missing}:" &&
+    result.stderr.contains s!"{failed}:3:1:" && result.stderr.contains "unknown name 'spare'" &&
+    result.stderr.contains "finish the current submission")
+    s!"REPL load missed an error: {result.stderr}"
+
 def main : IO Unit := do
   let examples ← checkSpec
   checkSurface
+  checkDecimalOutput
   checkShadowingAndEliminators
   checkRollback
   checkCli
   checkRepl
+  checkReplLoad
   IO.println s!"Passed {examples} spec examples and frontend, round-trip, rollback, CLI, and REPL checks."
