@@ -3,11 +3,24 @@ import Tartlet.Semantics.Typing
 /-!
 # Well-formed contexts
 
-Each rule checks the newest declaration in the semantic interpretation of
-its preceding context. The conclusion relates the whole elaborated telescope
-to the enlarged semantic context. A type or body stored in the telescope is
-checked by erasing its inferred levels and requiring the typing judgment to
-produce that same stored term as its elaboration.
+`Context.WellFormed` relates an elaborated telescope to its semantic
+interpretation. Each rule checks the newest declaration in the preceding
+context. A stored type or body is checked by erasing its inferred levels
+and requiring the typing judgment to give back the stored elaboration.
+
+`SemanticContext.WellFormed` also supports extending a context with an
+already evaluated type. `ValidType` records a formation derivation that
+justifies that exact value. A dependent codomain may have been formed in a
+closure's lexical context. `Instantiates` relates the saved environment to
+that lexical telescope. For a parameter, `Denotes` justifies the value in
+its slot at the instantiated parameter type.
+
+Adding a binding or definition shifts the ambient indices in earlier
+values while preserving the lexical slots captured by their closures.
+For example, a `Pi` type formed in the empty context keeps its empty
+codomain environment after weakening, while evaluating the same syntax
+in the extended context would capture an extra slot. The weakening cases
+carry the original formation evidence into the extended context.
 
 Spec references use the labels in `docs/language-spec.tex`,
 relative to the project root.

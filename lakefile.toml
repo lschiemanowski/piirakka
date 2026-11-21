@@ -1,8 +1,23 @@
 name = "piirakka"
-defaultTargets = ["Tartlet", "Tartlet.Proofs.Statements"]
+defaultTargets = ["Tartlet", "Tartlet.Implementation", "Tartlet.Proofs", "tartlet"]
+testDriver = "conformance"
 
 [[lean_lib]]
 name = "Tartlet"
 
 [[lean_lib]]
-name = "Tartlet.Proofs.Statements"
+name = "Tartlet.Proofs"
+
+[[lean_lib]]
+name = "Tartlet.Implementation"
+
+[[lean_lib]]
+name = "Tartlet.Frontend"
+
+[[lean_exe]]
+name = "tartlet"
+root = "Main"
+
+[[lean_exe]]
+name = "conformance"
+root = "Tests.Conformance"
