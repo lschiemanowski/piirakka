@@ -32,6 +32,11 @@ are joined with `\n`. Use `output := ""` for a successful block that prints
 nothing. Expected errors match the frontend's message, with positions
 reported separately when an unexpected error occurs.
 
+A block can save the session it reaches with `(name := arith)`, and a later
+block can start from that session with `(after := arith)`. Only the later
+block's own results are shown. Saved sessions carry over to chapters that
+import the chapter defining them.
+
 ````verso
 ```tartlet (output := "1")
 (the Nat (add1 zero))
