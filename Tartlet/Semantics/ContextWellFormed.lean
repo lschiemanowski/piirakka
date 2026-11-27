@@ -30,7 +30,10 @@ namespace Tartlet.Semantics
 
 /-- `Context.WellFormed context interpreted` establishes that the ordered
     declarations are well typed and have the given semantic interpretation. -/
-inductive Context.WellFormed : {n : Nat} → Context n → SemanticContext n → Prop where
+-- ANCHOR: Context.WellFormed
+inductive Context.WellFormed : {n : Nat} →
+    Context n → SemanticContext n → Prop where
+-- ANCHOR_END: Context.WellFormed
   /-- The empty context has no declarations to check and its interpretation
       has empty environments. See `def-context`. -/
   | empty : WellFormed .empty .empty
@@ -115,11 +118,15 @@ mutual
       comes from the typed instantiation of a formed type in a lexical
       telescope. Both witnesses justify the exact semantic value, including
       its closure environments. -/
+  -- ANCHOR: ValidType
   inductive ValidType : {n : Nat} → SemanticContext n → Value n → Prop where
+  -- ANCHOR_END: ValidType
     /-- A type expression formed and evaluated in the current context
         directly justifies its value. See `rule-type`. -/
+    -- ANCHOR: ValidType.formed
     | formed (formation : FormsType context expression term type level) :
         ValidType context type
+    -- ANCHOR_END: ValidType.formed
     /-- A type formed in the lexical telescope can also be evaluated in a
         typed instantiation of its slots. This accommodates types returned
         by applying a codomain closure. See `rule-type` and `rule-app`. -/
@@ -140,17 +147,24 @@ end
 
 /-- A semantic context is formed by adding typed bindings and definitions in
     order. A source definition supplies its declared type through synthesis. -/
-inductive SemanticContext.WellFormed : {n : Nat} → SemanticContext n → Prop where
+-- ANCHOR: SemanticContext.WellFormed
+inductive SemanticContext.WellFormed : {n : Nat} →
+    SemanticContext n → Prop where
+-- ANCHOR_END: SemanticContext.WellFormed
   /-- The empty semantic context has no declaration premises. See `def-context`. -/
+  -- ANCHOR: SemanticContext.WellFormed.empty
   | empty : WellFormed .empty
+  -- ANCHOR_END: SemanticContext.WellFormed.empty
   /-- A local binding `x : A` extends a well-formed context when `A` is a
       valid type in that context. Formation can come directly from source,
       or from the lexical context captured by an evaluated type. The fresh
       variable is reflected at that type. See `def-context` and `rule-type`. -/
+  -- ANCHOR: SemanticContext.WellFormed.bind
   | bind
       (priorWellFormed : WellFormed context)
       (typeValid : ValidType context type) :
       WellFormed (context.bind type)
+  -- ANCHOR_END: SemanticContext.WellFormed.bind
   /-- In a declaration `x : A := t` with a supplied type, `Γ ⊢ A type_i`
       and `Γ ⊢ t ⇐ A` establish the type and body. The evaluated body is
       stored at that type. See `def-context` and `eq-computation`. -/
@@ -165,10 +179,12 @@ inductive SemanticContext.WellFormed : {n : Nat} → SemanticContext n → Prop 
       extended context stores `x : A := v`. See `def-context` and
       `programs-and-observable-results`. Validity of the synthesized type
       is a metatheoretic obligation. -/
+  -- ANCHOR: SemanticContext.WellFormed.define
   | define
       (priorWellFormed : WellFormed context)
       (synthesis : Synthesizes context bodyExpr bodyTerm type)
       (bodyEval : Evaluates context.values bodyTerm value) :
       WellFormed (context.define type value)
+  -- ANCHOR_END: SemanticContext.WellFormed.define
 
 end Tartlet.Semantics

@@ -2,6 +2,13 @@ name = "piirakka"
 defaultTargets = ["Tartlet", "Tartlet.Implementation", "Tartlet.Proofs", "tartlet"]
 testDriver = "conformance"
 
+# The book quotes this package's source through SubVerso. The revision
+# must be the one that the book's Verso version uses.
+[[require]]
+name = "subverso"
+git = "https://github.com/leanprover/subverso.git"
+rev = "892d6dc520270b5fb8c1291dd1b131e8c16255ed"
+
 [[lean_lib]]
 name = "Tartlet"
 

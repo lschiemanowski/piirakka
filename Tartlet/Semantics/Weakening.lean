@@ -27,16 +27,20 @@ mutual
 
   /-- A closure body uses lexical slots. Reindexing the ambient scope acts on
       the values captured in those slots and reuses the body verbatim. -/
+  -- ANCHOR: Closure.rename
   def Closure.rename (ρ : Renaming n m) (closure : Closure n) : Closure m :=
     match closure with
     | .syntax environment body => .syntax (environment.rename ρ) body
+  -- ANCHOR_END: Closure.rename
 
   /-- Reindex each stored value while preserving the lexical slot layout. -/
-  def Environment.rename (ρ : Renaming n m) (environment : Environment n slots) :
-      Environment m slots :=
+  -- ANCHOR: Environment.rename
+  def Environment.rename (ρ : Renaming n m)
+      (environment : Environment n slots) : Environment m slots :=
     match environment with
     | .empty => .empty
     | .extend prior value => .extend (prior.rename ρ) (value.rename ρ)
+  -- ANCHOR_END: Environment.rename
 
   /-- Rename a neutral's head variable and the typed operands of its eliminations. -/
   def Neutral.rename (ρ : Renaming n m) (neutral : Neutral n) : Neutral m :=
@@ -60,13 +64,17 @@ end
 
 /-- Make room at index `0` for the fresh neutral used by typed read-back in
     `eq-read-back`. Every existing ambient reference shifts up by one. -/
+-- ANCHOR: Value.weaken
 def Value.weaken (value : Value n) : Value (n + 1) := value.rename Fin.succ
+-- ANCHOR_END: Value.weaken
 
 /-- The fresh typed neutral `x̂` from `def-read-back`. In the extended scope,
     the neutral is at index `0` and its type refers to the earlier bindings
     through weakening. -/
+-- ANCHOR: freshNeutral
 def Value.freshNeutral (type : Value n) : Value (n + 1) :=
   .neutral type.weaken (.var 0)
+-- ANCHOR_END: freshNeutral
 
 /-- Move a closure into the ambient scope extended by one binding. -/
 def Closure.weaken (closure : Closure n) : Closure (n + 1) := closure.rename Fin.succ

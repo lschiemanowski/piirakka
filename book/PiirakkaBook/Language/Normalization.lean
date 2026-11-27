@@ -162,6 +162,21 @@ expression $`t` that synthesizes the type $`A`, it is the normal form of
 the value annotated with the normal form of the type,
 $`(R(A, \lbrack\!\lbrack t \rbrack\!\rbrack) : Q(A))`.
 
+The two judgments define equality by a procedure. Two expressions are equal when
+normalizing them gives the same result, and the method of normalizing in
+two stages is known as *normalization by evaluation*. Many presentations
+of type theory go the other way. They define equality declaratively, by
+rules: one for each computation rule and each $`\eta` rule, and further
+rules that make it reflexive, symmetric, and transitive and let it be used
+inside a larger expression. Normalization is then a way to decide that
+relation, and a theorem says that it does.
+
+With the definition used here, no such rules are given. What definitional
+equality includes, as listed below, is a consequence of how evaluation and
+read-back work.
+
+*In a future version of Piirakka, we aim to define definitional equality declaratively rather than by normalization by evaluation. Normalization will then be the method that decides it.*
+
 Taken together, definitional equality includes
 
 * the computation rules, anywhere inside an expression;

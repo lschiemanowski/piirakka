@@ -66,13 +66,18 @@ def indNatStepType (motive : Value n) : Value n :=
 mutual
   /-- `Evaluates env term value` is the proposition that elaborated `term`
       evaluates to `value` in its lexical environment `env`. -/
-  inductive Evaluates {n : Nat} : {m : Nat} → Environment n m → Term m → Value n → Prop where
+  -- ANCHOR: Evaluates
+  inductive Evaluates {n : Nat} : {m : Nat} →
+      Environment n m → Term m → Value n → Prop where
+  -- ANCHOR_END: Evaluates
     /-- For a definition `x : A := v`, the spec gives `x ⟼ v`. For an unknown
         local `x : A`, evaluation yields a neutral variable of type `A`.
         Both cases read the value already stored in the variable's lexical
         slot. The conclusion uses `env.lookup index` for that value. See
         `evaluation-and-computation` and `eq-computation`. -/
+    -- ANCHOR: Evaluates.var
     | var (index : Fin m) : Evaluates env (.var index) (env.lookup index)
+    -- ANCHOR_END: Evaluates.var
     /-- The spec gives `(t : A) ⟼ t`. If `ρ ⊢ t ⇓ v`, then
         `ρ ⊢ (t : A) ⇓ v`. The premise `bodyEval` establishes the evaluation
         of `t`. The checker has already validated the annotation type `A`.
@@ -83,8 +88,10 @@ mutual
         environment `ρ`. The conclusion constructs that closure as
         `.lam (.syntax env body)`. Evaluation of `t` happens when the closure
         receives an argument. See `evaluation-and-computation`. -/
+    -- ANCHOR: Evaluates.lam
     | lam (body : Term (m + 1)) :
         Evaluates env (.lam body) (.lam (.syntax env body))
+    -- ANCHOR_END: Evaluates.lam
     /-- If `ρ ⊢ A ⇓ a`, then `Π(x : A). B` evaluates to a function type with
         domain value `a` and codomain closure `(ρ, B)`. The premise
         `domainEval` gives `a`. Applying the closure to an argument will
@@ -104,11 +111,13 @@ mutual
         operand values. `valueApplication` establishes the result using the
         rules for applying a lambda or a neutral function.
         See `evaluation-and-computation`, `eq-computation`, and `eq-neutrals`. -/
+    -- ANCHOR: Evaluates.app
     | app
         (functionEval : Evaluates env function functionValue)
         (argumentEval : Evaluates env argument argumentValue)
         (valueApplication : Applies functionValue argumentValue result) :
         Evaluates env (.app function argument) result
+    -- ANCHOR_END: Evaluates.app
     /-- If `ρ ⊢ a ⇓ v` and `ρ ⊢ d ⇓ w`, then `ρ ⊢ (cons a d) ⇓ pair(v, w)`.
         Each premise gives one component value, and the conclusion builds the
         pair in the same order. See `eq-syntax` and
@@ -157,13 +166,17 @@ mutual
     /-- `zero` checks at `Nat` and evaluates directly to the zero value.
         The conclusion holds in any environment. See `rule-zero` and
         `values-and-neutral-computations`. -/
+    -- ANCHOR: Evaluates.zero
     | zero : Evaluates env .zero .zero
+    -- ANCHOR_END: Evaluates.zero
     /-- `add1 t` checks at `Nat` when `t` checks at `Nat`. If `ρ ⊢ t ⇓ v`,
         then `ρ ⊢ add1 t ⇓ add1(v)`. The premise `predecessorEval` supplies
         `v`, and the conclusion constructs its successor even when `v` is
         neutral. See `rule-add1` and `values-and-neutral-computations`. -/
+    -- ANCHOR: Evaluates.add1
     | add1 (predecessorEval : Evaluates env predecessor predecessorValue) :
         Evaluates env (.add1 predecessor) (.add1 predecessorValue)
+    -- ANCHOR_END: Evaluates.add1
     /-- `sole` checks at `Trivial` and evaluates directly to the unit value.
         The conclusion holds in any environment. See `rule-sole` and
         `values-and-neutral-computations`. -/
@@ -219,33 +232,43 @@ mutual
         evaluate those operands. The `induction` premise applies the
         zero, successor, or neutral rule to their values at the recorded
         level `i`. See `rule-ind-nat`, `eq-computation`, and `eq-neutrals`. -/
+    -- ANCHOR: Evaluates.indNat
     | indNat (level : Nat)
         (targetEval : Evaluates env target targetValue)
         (motiveEval : Evaluates env motive motiveValue)
         (baseEval : Evaluates env base baseValue)
         (stepEval : Evaluates env step stepValue)
-        (induction : Inducts targetValue motiveValue baseValue stepValue level result) :
+        (induction :
+          Inducts targetValue motiveValue baseValue stepValue level result) :
         Evaluates env (.indNat target motive base step level) result
+    -- ANCHOR_END: Evaluates.indNat
 
   /-- `Applies function argument result` relates three semantic values. The
       `Evaluates.app` rule uses it after establishing the two operand values. -/
+  -- ANCHOR: Applies
   inductive Applies {n : Nat} : Value n → Value n → Value n → Prop where
+  -- ANCHOR_END: Applies
     /-- The β equation is `(λx. t) u ⟼ t[u/x]`, where `t[u/x]` substitutes `u`
         for `x` without capture. Here `argument` is the value of `u`. The
         `bodyEval` premise evaluates `t` with that value in the argument slot
         of the saved environment. The conclusion gives the closure
         application the same result. See `eq-computation`. -/
+    -- ANCHOR: Applies.beta
     | beta (bodyEval : Evaluates (saved.extend argument) body result) :
         Applies (.lam (.syntax saved body)) argument result
+    -- ANCHOR_END: Applies.beta
     /-- If `f` has function type `Π(x : A). B` and `u` has type `A`, the
         result type of `f u` is `B(u)`. For a neutral function with blocked
         computation `q`, the spec records `app(q, ⟨A, u⟩)` at that result type.
         `codomainApplication` establishes `B(u)` by applying the codomain
         closure to `u`. The stored pair supplies the type `A` and the value
         `u` for read-back. See `rule-app` and `eq-neutrals`. -/
-    | neutral (codomainApplication : Applies (.lam codomain) argument resultType) :
+    -- ANCHOR: Applies.neutral
+    | neutral
+        (codomainApplication : Applies (.lam codomain) argument resultType) :
         Applies (.neutral (.pi domain codomain) function) argument
           (.neutral resultType (.app function ⟨domain, argument⟩))
+    -- ANCHOR_END: Applies.neutral
 
   /-- `ProjectsSecond pair result` says that taking the second component of
       the pair value yields `result`. -/
@@ -291,27 +314,36 @@ mutual
   /-- `Inducts target motive base step level result` relates the evaluated
       operands of natural induction to its result. `level` records the
       universe of the motive's codomain. -/
-  inductive Inducts {n : Nat} : Value n → Value n → Value n → Value n → Nat → Value n → Prop where
+  -- ANCHOR: Inducts
+  inductive Inducts {n : Nat} :
+      Value n → Value n → Value n → Value n → Nat → Value n → Prop where
+  -- ANCHOR_END: Inducts
     /-- The spec gives `ind-Nat(zero, M, b, s) ⟼ b`. With `.zero` as the
         scrutinee value, the conclusion gives the already evaluated base
         as the result. See `eq-computation`. -/
+    -- ANCHOR: Inducts.zero
     | zero : Inducts .zero motive base step level base
+    -- ANCHOR_END: Inducts.zero
     /-- The spec gives `ind-Nat(add1 k, M, b, s) ⟼ s k (ind-Nat(k, M, b, s))`.
         The first premise applies `s` to the predecessor `k`. The second
         gives the induction hypothesis from a derivation at `k`. The last
         applies the function returned by the first premise to that hypothesis.
         See `eq-computation`. -/
+    -- ANCHOR: Inducts.add1
     | add1
         (stepAtPredecessor : Applies step predecessor stepFunction)
-        (hypothesis : Inducts predecessor motive base step level hypothesisValue)
+        (hypothesis :
+          Inducts predecessor motive base step level hypothesisValue)
         (stepAtHypothesis : Applies stepFunction hypothesisValue result) :
         Inducts (.add1 predecessor) motive base step level result
+    -- ANCHOR_END: Inducts.add1
     /-- For a neutral `t` of type `Nat` with blocked computation `q`, the
         result is `indNat_i(q, w_M, w_b, w_s)` of type `M(t)`. The premises
         give the types `M(zero)` for the saved base and `M(t)` for the result.
         The saved motive is paired with `Π(k : Nat). U_i`, and the saved step
         with `Step(M)`. The conclusion retains all three typed operands and
         the exact level `i` for read-back. See `rule-ind-nat` and `eq-neutrals`. -/
+    -- ANCHOR: Inducts.neutral
     | neutral
         (motiveAtZero : Applies motive .zero baseType)
         (motiveAtTarget : Applies motive (.neutral .nat target) resultType) :
@@ -319,13 +351,17 @@ mutual
           (.neutral resultType
             (.indNat target ⟨.pi .nat (.constant (.universe level)), motive⟩
               ⟨baseType, base⟩ ⟨indNatStepType motive, step⟩ level))
+    -- ANCHOR_END: Inducts.neutral
 end
 
 /-- The spec writes `B(u)` for applying a family to a semantic argument.
     When `B` is a closure, this abbreviation states that application using
     the same β rule as for lambda values. See `contexts-and-judgments` and
     `eq-computation`. -/
-abbrev AppliesClosure (closure : Closure n) (argument result : Value n) : Prop :=
+-- ANCHOR: AppliesClosure
+abbrev AppliesClosure
+    (closure : Closure n) (argument result : Value n) : Prop :=
   Applies (.lam closure) argument result
+-- ANCHOR_END: AppliesClosure
 
 end Tartlet.Semantics

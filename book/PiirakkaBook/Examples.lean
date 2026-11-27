@@ -77,4 +77,68 @@ meta def tartlet : CodeBlockExpanderOf TartletExampleConfig
         Block.code $(quote (actual ++ "\n"))
       ])
 
+/-- Write an expression the way it is typed in Lean at the type `Expr n`,
+    with constructors in dot notation. -/
+def showExpr (nested : Bool) : Tartlet.Semantics.Expr n → String
+  | .var index => form nested ["var", toString index.val]
+  | .universe level => form nested ["universe", toString level]
+  | .the type body => form nested ["the", showExpr true type, showExpr true body]
+  | .pi domain codomain => form nested ["pi", showExpr true domain, showExpr true codomain]
+  | .lam body => form nested ["lam", showExpr true body]
+  | .app function argument => form nested ["app", showExpr true function, showExpr true argument]
+  | .sigma domain codomain => form nested ["sigma", showExpr true domain, showExpr true codomain]
+  | .cons first second => form nested ["cons", showExpr true first, showExpr true second]
+  | .car pair => form nested ["car", showExpr true pair]
+  | .cdr pair => form nested ["cdr", showExpr true pair]
+  | .nat => ".nat"
+  | .zero => ".zero"
+  | .add1 predecessor => form nested ["add1", showExpr true predecessor]
+  | .indNat target motive base step _ =>
+    form nested ["indNat", showExpr true target, showExpr true motive, showExpr true base,
+      showExpr true step]
+  | .eq type left right =>
+    form nested ["eq", showExpr true type, showExpr true left, showExpr true right]
+  | .same => ".same"
+  | .replace proof motive base _ =>
+    form nested ["replace", showExpr true proof, showExpr true motive, showExpr true base]
+  | .trivial => ".trivial"
+  | .sole => ".sole"
+  | .absurd => ".absurd"
+  | .indAbsurd target resultType _ =>
+    form nested ["indAbsurd", showExpr true target, showExpr true resultType]
+  | .atom => ".atom"
+  | .quote symbol => form nested ["quote", s!"\"{symbol}\""]
+where
+  form (nested : Bool) (parts : List String) : String :=
+    let text := "." ++ String.intercalate " " parts
+    if nested then "(" ++ text ++ ")" else text
+
+structure ResolvedConfig where
+  expr : StrLit
+
+meta instance : FromArgs ResolvedConfig DocElabM where
+  fromArgs := ResolvedConfig.mk <$> .named `expr .strLit false
+
+/-- Resolve the fenced closed expression with the frontend and show the
+    resulting `Expr 0` in constructor notation. The `expr` argument states
+    the expected result. -/
+@[code_block]
+meta def resolved : CodeBlockExpanderOf ResolvedConfig
+  | config, source => do
+    let form ← match Tartlet.Frontend.readSExprs source.getString with
+      | .ok [form] => pure form
+      | .ok _ => throwErrorAt source "Tartlet: expected exactly one expression"
+      | .error error => throwErrorAt source "Tartlet: {error.message}"
+    let expression ← match Tartlet.Frontend.resolveExpr (n := 0) Fin.elim0 form with
+      | .ok expression => pure expression
+      | .error error => throwErrorAt source "Tartlet: {error.message}"
+    let actual := showExpr false expression
+    unless actual == config.expr.getString do
+      throwErrorAt config.expr "Tartlet: expected {repr config.expr.getString}, got {repr actual}"
+    ``(Block.concat #[
+      Block.code $(quote source.getString),
+      Block.para #[Inline.bold #[Inline.text "As an Expr 0"]],
+      Block.code $(quote (actual ++ "\n"))
+    ])
+
 end PiirakkaBook

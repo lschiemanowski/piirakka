@@ -3,7 +3,9 @@ import Tartlet.Semantics.Syntax
 namespace Tartlet.Semantics
 
 /-- A map from variable positions in one scope to positions in another. -/
+-- ANCHOR: Renaming
 abbrev Renaming (n m : Nat) := Fin n → Fin m
+-- ANCHOR_END: Renaming
 
 /-- Extend a renaming under a binder, where index zero refers to the new binding. -/
 def Renaming.lift (ρ : Renaming n m) : Renaming (n + 1) (m + 1) :=
@@ -38,8 +40,10 @@ def Syntax.rename (ρ : Renaming n m) (expression : Syntax Level n) : Syntax Lev
   | .quote symbol => .quote symbol
 
 /-- Extend the ambient scope by one binding, shifting existing references. -/
+-- ANCHOR: weaken
 def Syntax.weaken (expression : Syntax Level n) : Syntax Level (n + 1) :=
   expression.rename Fin.succ
+-- ANCHOR_END: weaken
 
 /-- A simultaneous substitution of expressions in scope `m` for variables in scope `n`. -/
 abbrev Substitution (n m : Nat) (Level : Type := Unit) := Fin n → Syntax Level m

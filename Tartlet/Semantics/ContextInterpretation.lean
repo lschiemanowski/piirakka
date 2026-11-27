@@ -17,25 +17,32 @@ relative to the project root.
 namespace Tartlet.Semantics
 
 /-- The semantic types and values at each of a context's `n` slots. -/
+-- ANCHOR: SemanticContext
 structure SemanticContext (n : Nat) where
   types : Environment n n
   values : Environment n n
+-- ANCHOR_END: SemanticContext
 
 def SemanticContext.empty : SemanticContext 0 := ⟨.empty, .empty⟩
 
 /-- Extend the scope with a fresh neutral of the declared type. Slot `0`
     holds the new binding, and weakening shifts all earlier references. -/
+-- ANCHOR: SemanticContext.bind
 def SemanticContext.bind (context : SemanticContext n) (type : Value n) :
     SemanticContext (n + 1) where
   types := context.types.weaken.extend type.weaken
   values := context.values.weaken.extend type.freshNeutral
+-- ANCHOR_END: SemanticContext.bind
 
 /-- Save the definition's type and value at slot `0`, weakening both into
     the extended scope along with the earlier entries. -/
-def SemanticContext.define (context : SemanticContext n) (type value : Value n) :
+-- ANCHOR: SemanticContext.define
+def SemanticContext.define
+    (context : SemanticContext n) (type value : Value n) :
     SemanticContext (n + 1) where
   types := context.types.weaken.extend type.weaken
   values := context.values.weaken.extend value.weaken
+-- ANCHOR_END: SemanticContext.define
 
 /-- `Context.Interprets context interpreted` says that `interpreted` gives
     the semantic types and values of the elaborated declarations. -/

@@ -25,11 +25,18 @@ namespace Tartlet.Semantics
 
 mutual
   /-- Synthesize an evaluated type and an elaborated term for an expression. -/
-  inductive Synthesizes : {n : Nat} → SemanticContext n → Expr n → Term n → Value n → Prop where
+  -- ANCHOR: Synthesizes
+  inductive Synthesizes : {n : Nat} →
+      SemanticContext n → Expr n → Term n → Value n → Prop where
+  -- ANCHOR_END: Synthesizes
     /-- If the declaration for `x` has type `A`, then `Γ ⊢ x ⇒ A`.
         The conclusion reads the declared semantic type from the type
         environment and retains the same variable index. See `rule-var`. -/
-    | var (index : Fin n) : Synthesizes context (.var index) (.var index) (context.types.lookup index)
+    -- ANCHOR: Synthesizes.var
+    | var (index : Fin n) :
+        Synthesizes context (.var index) (.var index)
+          (context.types.lookup index)
+    -- ANCHOR_END: Synthesizes.var
     /-- `Γ ⊢ U_i ⇒ U_(i+1)`. Elaboration retains the written `U_i`, and the
         synthesized type is the universe at level `i + 1`. See `rule-universe`. -/
     | universe (level : Nat) : Synthesizes context (.universe level) (.universe level) (.universe (level + 1))
@@ -49,10 +56,14 @@ mutual
         `annotationForms` gives the elaboration and semantic value of `A`.
         `bodyChecks` elaborates `t` at that value. The conclusion retains
         the annotation and synthesizes its semantic type. See `rule-ann`. -/
+    -- ANCHOR: Synthesizes.ann
     | ann
-        (annotationForms : FormsType context annotation annotationTerm annotationType level)
+        (annotationForms :
+          FormsType context annotation annotationTerm annotationType level)
         (bodyChecks : Checks context body annotationType bodyTerm) :
-        Synthesizes context (.the annotation body) (.the annotationTerm bodyTerm) annotationType
+        Synthesizes context (.the annotation body)
+          (.the annotationTerm bodyTerm) annotationType
+    -- ANCHOR_END: Synthesizes.ann
     /-- If `Γ ⊢ A type_i` and `Γ,x:A ⊢ B type_j`, then
         `Γ ⊢ Π(x : A). B ⇒ U_(max(i,j))`. `domainForms` yields the
         evaluated domain used to reflect the new binder. `codomainForms`
@@ -67,12 +78,17 @@ mutual
         `argumentEval` gives the value of the checked argument, and
         `codomainAtArgument` applies the codomain closure to that value.
         Its result is the synthesized type of the application. See `rule-app`. -/
+    -- ANCHOR: Synthesizes.app
     | app
-        (functionSynth : Synthesizes context function functionTerm (.pi domain codomain))
+        (functionSynth :
+          Synthesizes context function functionTerm (.pi domain codomain))
         (argumentChecks : Checks context argument domain argumentTerm)
         (argumentEval : Evaluates context.values argumentTerm argumentValue)
-        (codomainAtArgument : AppliesClosure codomain argumentValue resultType) :
-        Synthesizes context (.app function argument) (.app functionTerm argumentTerm) resultType
+        (codomainAtArgument :
+          AppliesClosure codomain argumentValue resultType) :
+        Synthesizes context (.app function argument)
+          (.app functionTerm argumentTerm) resultType
+    -- ANCHOR_END: Synthesizes.app
     /-- If `Γ ⊢ A type_i` and `Γ,x:A ⊢ B type_j`, then
         `Γ ⊢ Σ(x : A). B ⇒ U_(max(i,j))`. The second premise forms the
         second component type with a fresh first component of the domain
@@ -114,16 +130,20 @@ mutual
         The last two premises compute `M(t)` from the checked scrutinee's
         value. Elaboration saves the level `i` from family formation.
         See `rule-ind-nat` and `appendix-elaboration`. -/
+    -- ANCHOR: Synthesizes.indNat
     | indNat
         (targetChecks : Checks context target .nat targetTerm)
-        (motiveForms : FormsFamily context motive .nat motiveTerm motiveValue level)
+        (motiveForms :
+          FormsFamily context motive .nat motiveTerm motiveValue level)
         (motiveAtZero : Applies motiveValue .zero baseType)
         (baseChecks : Checks context base baseType baseTerm)
-        (stepChecks : Checks context step (indNatStepType motiveValue) stepTerm)
+        (stepChecks :
+          Checks context step (indNatStepType motiveValue) stepTerm)
         (targetEval : Evaluates context.values targetTerm targetValue)
         (motiveAtTarget : Applies motiveValue targetValue resultType) :
         Synthesizes context (.indNat target motive base step)
           (.indNat targetTerm motiveTerm baseTerm stepTerm level) resultType
+    -- ANCHOR_END: Synthesizes.indNat
     /-- If `Γ ⊢ p ⇒ a =_A b`, `M` is a family over `A` into `U_i`, and
         `Γ ⊢ t ⇐ M(a)`, then `Γ ⊢ replace(p, M, t) ⇒ M(b)`. Applying the
         motive to the left endpoint supplies the base's expected type.
@@ -149,23 +169,31 @@ mutual
           resultTypeValue
 
   /-- Check an expression against an evaluated type and produce its elaboration. -/
-  inductive Checks : {n : Nat} → SemanticContext n → Expr n → Value n → Term n → Prop where
+  -- ANCHOR: Checks
+  inductive Checks : {n : Nat} →
+      SemanticContext n → Expr n → Value n → Term n → Prop where
+  -- ANCHOR_END: Checks
     /-- If `Γ ⊢ t ⇒ A` and `Γ ⊢ A ≡ B type`, then `Γ ⊢ t ⇐ B`.
         `typesAgree` compares the two semantic types by read-back. The
         conclusion uses the term from the synthesis premise and the
         expected type `B`. See `rule-conv` and `eq-conversion`. -/
+    -- ANCHOR: Checks.conv
     | conv
         (synthesis : Synthesizes context expression term actual)
         (typesAgree : Conversion.TypesAgree actual expected) :
         Checks context expression expected term
+    -- ANCHOR_END: Checks.conv
     /-- If `Γ,x:A ⊢ t ⇐ B`, then `Γ ⊢ λx. t ⇐ Π(x : A). B`.
         `codomainAtFresh` opens the weakened codomain closure at the same
         fresh neutral that `context.bind domain` makes available at slot
         `0`. The body is checked at the resulting type. See `rule-lam`. -/
+    -- ANCHOR: Checks.lam
     | lam
-        (codomainAtFresh : AppliesClosure codomain.weaken domain.freshNeutral bodyType)
+        (codomainAtFresh :
+          AppliesClosure codomain.weaken domain.freshNeutral bodyType)
         (bodyChecks : Checks (context.bind domain) body bodyType bodyTerm) :
         Checks context (.lam body) (.pi domain codomain) (.lam bodyTerm)
+    -- ANCHOR_END: Checks.lam
     /-- If `Γ ⊢ a ⇐ A` and `Γ ⊢ d ⇐ B(a)`, then
         `Γ ⊢ cons(a, d) ⇐ Σ(x : A). B`. `firstEval` obtains the first
         component value. `codomainAtFirst` computes the second component's
@@ -179,12 +207,17 @@ mutual
     /-- `Γ ⊢ zero ⇐ Nat`. With `Nat` as the expected semantic type, the
         conclusion checks the expression and elaborates it to `zero`
         directly. See `rule-zero`. -/
+    -- ANCHOR: Checks.zero
     | zero : Checks context .zero .nat .zero
+    -- ANCHOR_END: Checks.zero
     /-- If `Γ ⊢ t ⇐ Nat`, then `Γ ⊢ add1 t ⇐ Nat`.
         `predecessorChecks` gives the elaboration of `t`, and the conclusion
         wraps it in `add1`. See `rule-add1`. -/
-    | add1 (predecessorChecks : Checks context predecessor .nat predecessorTerm) :
+    -- ANCHOR: Checks.add1
+    | add1
+        (predecessorChecks : Checks context predecessor .nat predecessorTerm) :
         Checks context (.add1 predecessor) .nat (.add1 predecessorTerm)
+    -- ANCHOR_END: Checks.add1
     /-- `Γ ⊢ sole ⇐ Trivial`. With `Trivial` as the expected semantic type,
         the conclusion checks the expression and elaborates it to `sole`
         directly. See `rule-sole`. -/
@@ -200,25 +233,37 @@ mutual
         Checks context .same (.eq carrier left right) .same
 
   /-- Form a type with its elaborated term, semantic value, and exact universe level. -/
-  inductive FormsType : {n : Nat} → SemanticContext n → Expr n → Term n → Value n → Nat → Prop where
+  -- ANCHOR: FormsType
+  inductive FormsType : {n : Nat} →
+      SemanticContext n → Expr n → Term n → Value n → Nat → Prop where
+  -- ANCHOR_END: FormsType
     /-- If `Γ ⊢ A ⇒ S` and `S ⇓ U_i`, then `Γ ⊢ A type_i`. Synthesis
         already returns a semantic type, so `synthesis` has result type
         `U_i` directly. `typeEval` evaluates the elaboration of `A` itself
         to the semantic type carried in the conclusion. See `rule-type`. -/
+    -- ANCHOR: FormsType.type
     | type
         (synthesis : Synthesizes context expression term (.universe level))
         (typeEval : Evaluates context.values term typeValue) :
         FormsType context expression term typeValue level
+    -- ANCHOR_END: FormsType.type
 
   /-- Form an eliminator motive with its elaboration, value, and exact codomain universe. -/
-  inductive FormsFamily : {n : Nat} → SemanticContext n → Expr n → Value n → Term n → Value n → Nat → Prop where
+  -- ANCHOR: FormsFamily
+  inductive FormsFamily : {n : Nat} → SemanticContext n →
+      Expr n → Value n → Term n → Value n → Nat → Prop where
+  -- ANCHOR_END: FormsFamily
     /-- If `Γ,x:A ⊢ B type_i`, then `Γ ⊢ λx. B family_i(A)`. The extended
         context supplies a fresh neutral of the domain type. The body
         formation gives the inferred level and elaborated body, which the
         conclusion uses to build the motive closure. See `rule-family-lam`. -/
-    | lam (bodyForms : FormsType (context.bind domain) body bodyTerm bodyValue level) :
-        FormsFamily context (.lam body) domain (.lam bodyTerm) (.lam (.syntax context.values bodyTerm))
-          level
+    -- ANCHOR: FormsFamily.lam
+    | lam
+        (bodyForms :
+          FormsType (context.bind domain) body bodyTerm bodyValue level) :
+        FormsFamily context (.lam body) domain (.lam bodyTerm)
+          (.lam (.syntax context.values bodyTerm)) level
+    -- ANCHOR_END: FormsFamily.lam
     /-- If `Γ ⊢ M ⇒ Π(x : D). C`, `Γ ⊢ D ≡ A type`, and opening `C`
         at a fresh `x̂ : A` gives `U_i`, then `Γ ⊢ M family_i(A)` for a
         synthesizing motive. Direct lambdas use the preceding rule.

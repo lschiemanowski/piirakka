@@ -26,14 +26,18 @@ namespace Tartlet.Semantics
 /-- The final equation in `eq-read-back` reads a neutral directly at `Nat`,
     `Atom`, an equality type, or a neutral type. The other type heads select
     the rules for η-expansion, the `Absurd` annotation, or type read-back. -/
+-- ANCHOR: PlainNeutralType
 def PlainNeutralType (type : Value n) : Prop :=
   match type with
   | .nat | .atom | .eq .. | .neutral .. => True
   | _ => False
+-- ANCHOR_END: PlainNeutralType
 
 mutual
   /-- `ReadsType type term` reads the semantic type `type` back as `term`. -/
+  -- ANCHOR: ReadsType
   inductive ReadsType : {n : Nat} → Value n → Term n → Prop where
+  -- ANCHOR_END: ReadsType
     /-- `readType_Γ(Nat) = Nat` reconstructs the natural number type from
         its semantic value. See the type read-back paragraph after `eq-read-back`. -/
     | nat : ReadsType (n := n) .nat .nat
@@ -56,11 +60,14 @@ mutual
         type. `codomainRead` gives the syntax of that result in the extended
         scope. See `def-read-back` and the type read-back paragraph after
         `eq-read-back`. -/
+    -- ANCHOR: ReadsType.pi
     | pi
         (domainRead : ReadsType domain domainTerm)
-        (codomainAtFresh : AppliesClosure codomain.weaken domain.freshNeutral codomainType)
+        (codomainAtFresh :
+          AppliesClosure codomain.weaken domain.freshNeutral codomainType)
         (codomainRead : ReadsType codomainType codomainTerm) :
         ReadsType (.pi domain codomain) (.pi domainTerm codomainTerm)
+    -- ANCHOR_END: ReadsType.pi
     /-- `readType_Γ(Σ(A, B)) = Σ(x : readType_Γ(A)). readType_(Γ,x:A)(B(x̂))`.
         `domainRead` gives the first component type in the original scope.
         The fresh neutral `x̂` stands for the first component under the binder.
@@ -89,21 +96,29 @@ mutual
         ReadsType (.neutral (.universe level) computation) term
 
   /-- `ReadsTerm type value term` reads `value` back at `type` as `term`. -/
+  -- ANCHOR: ReadsTerm
   inductive ReadsTerm : {n : Nat} → Value n → Value n → Term n → Prop where
+  -- ANCHOR_END: ReadsTerm
     /-- The equation `readTerm_Γ(Nat, zero) = zero` yields the syntax `zero`
         from the zero value at `Nat`. See `eq-read-back`. -/
+    -- ANCHOR: ReadsTerm.zero
     | zero : ReadsTerm (n := n) .nat .zero .zero
+    -- ANCHOR_END: ReadsTerm.zero
     /-- The equation `readTerm_Γ(Nat, add1(v)) = add1(readTerm_Γ(Nat, v))`
         reads the predecessor at the same type `Nat`. The premise supplies
         the predecessor's syntax, which the conclusion wraps in `add1`.
         See `eq-read-back`. -/
+    -- ANCHOR: ReadsTerm.add1
     | add1 (predecessorRead : ReadsTerm .nat predecessor predecessorTerm) :
         ReadsTerm .nat (.add1 predecessor) (.add1 predecessorTerm)
+    -- ANCHOR_END: ReadsTerm.add1
     /-- The equation `readTerm_Γ(Trivial, v) = sole` sends every inhabitant of
         `Trivial` to the syntax `sole`, including a neutral variable. The
         expected type selects the rule and the conclusion is independent of
         the value's constructor. See `eq-read-back` and `eq-eta`. -/
+    -- ANCHOR: ReadsTerm.sole
     | sole (value : Value n) : ReadsTerm .trivial value .sole
+    -- ANCHOR_END: ReadsTerm.sole
     /-- The equation `readTerm_Γ(Atom, quote(a)) = quote(a)` gives a quoted
         atom with the same symbol as the value. See `eq-read-back`. -/
     | quote (symbol : String) : ReadsTerm (n := n) .atom (.quote symbol) (.quote symbol)
@@ -117,8 +132,10 @@ mutual
         the syntax of `A`. Typing establishes that `A` inhabits `U_i`, for
         example `U1` inhabits `U2`, and the output in that example is `U1`.
         See `eq-read-back` and `rule-universe`. -/
+    -- ANCHOR: ReadsTerm.universe
     | universe (level : Nat) (typeRead : ReadsType type term) :
         ReadsTerm (.universe level) type term
+    -- ANCHOR_END: ReadsTerm.universe
     /-- The function equation is
         `readTerm_Γ(Π(A, B), f) = λx. readTerm_(Γ,x:A)(B(x̂), f(x̂))`.
         In the extended scope, `codomainAtFresh` and `functionAtFresh`
@@ -126,11 +143,15 @@ mutual
         `x̂`. `bodyRead` reads the resulting value at the resulting type.
         The conclusion builds a lambda for either an introduced or a neutral
         function. See `eq-read-back` and the function η rule in `eq-eta`. -/
+    -- ANCHOR: ReadsTerm.lam
     | lam
-        (codomainAtFresh : AppliesClosure codomain.weaken domain.freshNeutral bodyType)
-        (functionAtFresh : Applies function.weaken domain.freshNeutral bodyValue)
+        (codomainAtFresh :
+          AppliesClosure codomain.weaken domain.freshNeutral bodyType)
+        (functionAtFresh :
+          Applies function.weaken domain.freshNeutral bodyValue)
         (bodyRead : ReadsTerm bodyType bodyValue bodyTerm) :
         ReadsTerm (.pi domain codomain) function (.lam bodyTerm)
+    -- ANCHOR_END: ReadsTerm.lam
     /-- The pair equation is
         `readTerm_Γ(Σ(A, B), p) = ⟨readTerm_Γ(A, a), readTerm_Γ(B(a), cdr p)⟩`
         with `a = car p`. The projection premises give the two component
@@ -157,27 +178,35 @@ mutual
         The typing assumptions relate the stored type to the expected type.
         `neutralRead` supplies the syntax of `q`, which is the result of this
         rule. See `eq-read-back`. -/
+    -- ANCHOR: ReadsTerm.neutral
     | neutral
         (plain : PlainNeutralType expected)
         (neutralRead : ReadsNeutral computation term) :
         ReadsTerm expected (.neutral stored computation) term
+    -- ANCHOR_END: ReadsTerm.neutral
 
   /-- `ReadsNeutral computation term` reconstructs a blocked computation as
       syntax, including the annotated operands supplied by evaluation. -/
+  -- ANCHOR: ReadsNeutral
   inductive ReadsNeutral : {n : Nat} → Neutral n → Term n → Prop where
+  -- ANCHOR_END: ReadsNeutral
     /-- `readNeutral_Γ(x) = x`. The neutral variable and its syntax use
         the same index in `Γ`, preserving the variable's binding identity.
         See `def-context` and `eq-neutrals`. -/
+    -- ANCHOR: ReadsNeutral.var
     | var (index : Fin n) : ReadsNeutral (.var index) (.var index)
+    -- ANCHOR_END: ReadsNeutral.var
     /-- `readNeutral_Γ(app(q, ⟨A, v⟩)) = readNeutral_Γ(q) readTerm_Γ(A, v)`.
         The first premise reconstructs the blocked function. The second
         reads the saved argument at its saved type, so it receives whichever
         η-expansion that type calls for. See `eq-neutrals` and the neutral
         read-back paragraph after `eq-read-back`. -/
+    -- ANCHOR: ReadsNeutral.app
     | app
         (functionRead : ReadsNeutral function functionTerm)
         (argumentRead : ReadsTerm argument.type argument.value argumentTerm) :
         ReadsNeutral (.app function argument) (.app functionTerm argumentTerm)
+    -- ANCHOR_END: ReadsNeutral.app
     /-- `readNeutral_Γ(car(q)) = car(readNeutral_Γ(q))`. The premise
         reconstructs the blocked pair and the conclusion restores its first
         projection. See `eq-neutrals` and the neutral read-back paragraph

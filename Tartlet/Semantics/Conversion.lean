@@ -46,22 +46,30 @@ termination_by structural left
     inferred eliminator levels removes the implementation metadata while
     preserving the universe constructors and all written annotations.
     See `def-normal-comparison`. -/
+-- ANCHOR: NormalEq
 def NormalEq (left right : Term n) : Prop :=
   sameNormalStructure left.eraseLevels right.eraseLevels
+-- ANCHOR_END: NormalEq
 
 namespace Conversion
 
 /-- Two semantic types agree when their type read-backs are equal normal
     forms. This is the comparison on evaluated types in `eq-conversion`. -/
+-- ANCHOR: TypesAgree
 def TypesAgree (left right : Value n) : Prop :=
   ∃ leftTerm rightTerm,
-    ReadsType left leftTerm ∧ ReadsType right rightTerm ∧ NormalEq leftTerm rightTerm
+    ReadsType left leftTerm ∧ ReadsType right rightTerm ∧
+      NormalEq leftTerm rightTerm
+-- ANCHOR_END: TypesAgree
 
 /-- Two semantic values agree at `type` when reading both back at that
     type gives equal normal forms. See the term equation in `eq-conversion`. -/
+-- ANCHOR: ValuesAgree
 def ValuesAgree (type left right : Value n) : Prop :=
   ∃ leftTerm rightTerm,
-    ReadsTerm type left leftTerm ∧ ReadsTerm type right rightTerm ∧ NormalEq leftTerm rightTerm
+    ReadsTerm type left leftTerm ∧ ReadsTerm type right rightTerm ∧
+      NormalEq leftTerm rightTerm
+-- ANCHOR_END: ValuesAgree
 
 /-- The type equation in `eq-conversion` evaluates `A` and `B` in the same
     lexical environment and compares their type read-backs. -/

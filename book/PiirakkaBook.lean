@@ -1,5 +1,6 @@
 import VersoManual
 import PiirakkaBook.Language
+import PiirakkaBook.Formalization
 import PiirakkaBook.Add1
 import PiirakkaBook.Frontend
 import PiirakkaBook.Normalization
@@ -41,6 +42,8 @@ sight. The chapters after that turn to the Lean code: how the rules are
 formalized, what the theorems say, and how their proofs go.
 
 {include 1 PiirakkaBook.Language}
+
+{include 1 PiirakkaBook.Formalization}
 
 {include 1 PiirakkaBook.Add1}
 
