@@ -1,6 +1,7 @@
 import PiirakkaBook.Examples
 import Tartlet.Semantics.Term
 import Tartlet.Semantics.Binding
+import PiirakkaBook.Diagrams
 
 open Verso.Genre Manual InlineLean
 open Verso.Code.External
@@ -107,6 +108,25 @@ where `x` has come in between.
 ```resolved (expr := ".pi (.universe 0) (.pi (.var 0) (.var 1))")
 (Pi ((A U0)) (Pi ((x A)) A))
 ```
+
+The following picture draws an arc from each variable to the binder that
+it refers to. It is drawn from the result of the frontend for three of
+the expressions above.
+
+```diagram (cssWidth := "23em")
+PiirakkaBook.Diagrams.bindingFigure [
+  "(lambda (x) (lambda (y) x))",
+  "(lambda (x) (lambda (x) x))",
+  "(Pi ((A U0)) (Pi ((x A)) A))"]
+```
+
+The index of a variable is the number of binders that its arc passes
+over. In the first expression the arc from `.var 1` passes over the inner
+`.lam` and ends at the outer one. In the second it ends at the inner
+`.lam` at once. In the third, both arcs end at the outer `.pi`, which
+binds `A`. The arc from the domain of the inner `.pi` passes over no
+binder, because the inner `.pi` does not bind in its own domain. The arc
+from its codomain passes over the inner `.pi`.
 
 Three things follow from this representation.
 

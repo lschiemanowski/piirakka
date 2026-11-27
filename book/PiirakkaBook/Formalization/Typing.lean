@@ -2,6 +2,7 @@ import PiirakkaBook.Examples
 import PiirakkaBook.Formalization.ReadBack
 import Tartlet.Semantics.Typing
 import Tartlet.Proofs.Conversion
+import PiirakkaBook.Diagrams
 
 open Verso.Genre Manual InlineLean
 open Verso.Code.External
@@ -200,6 +201,37 @@ chapter.
 * `FormsType` and `FormsFamily` also find a value. A rule that has
   established that `e` is a type goes on to use that type, and for this it
   needs the value.
+
+The four relations refer to each other, and they are defined together.
+The following picture shows how. An arrow from one relation to another
+carries the names of constructors. Each of these constructors belongs to
+the first relation and has a premise that is a statement of the second.
+
+```diagram (cssWidth := "41em")
+PiirakkaBook.Diagrams.typingModes
+```
+
+The arrow from `Checks` to `Synthesizes` has one name, `conv`. It is the
+only way from checking to synthesis: an expression without a checking rule
+of its own is checked by synthesizing its type and comparing. In the other
+direction there are six names. Synthesis turns to checking wherever a rule
+knows the type of a part before it looks at the part, as for the body of
+an annotation and the argument of an application.
+
+`FormsType` has the single constructor `type`, which goes to synthesis.
+Five constructors of `Synthesizes` have a premise that forms a type.
+`FormsFamily` is needed by the two eliminators with a motive, `indNat`
+and `replace`. Its constructor `lam` forms a type under a binder, and its
+constructor `synth` synthesizes the type of a motive that is not a
+`lambda`.
+
+The two loops stand for the constructors with a premise of their own
+relation. For `Synthesizes` these are the eliminators, which synthesize
+the type of their target. For `Checks` they are the constructors of
+values that contain values.
+
+The picture is compared with the Lean definitions when the book is built,
+and the build fails if a constructor or a premise is missing from it.
 
 # An annotation
 

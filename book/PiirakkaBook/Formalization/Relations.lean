@@ -1,5 +1,6 @@
 import VersoManual
 import Tartlet.Semantics.Typing
+import PiirakkaBook.Diagrams
 
 open Verso.Genre Manual InlineLean
 open Verso.Code.External
@@ -226,3 +227,36 @@ again and again.
 The Lean code in this chapter is quoted from the files in
 `Tartlet/Semantics`, and the build of the book fails when a quotation no
 longer matches its source.
+
+# A map of the chapter
+
+The following picture shows the relations of this chapter and how they
+depend on each other. A box is a section. An arrow from one box to another
+says that a definition in the first mentions a definition in the second.
+
+```diagram
+PiirakkaBook.Diagrams.relationMap
+```
+
+Each numbered arrow has a reason, and the reasons are what makes a type
+checker for dependent types different from one for simple types.
+
+1. Typing needs conversion. Rule Conv asks whether two types are equal,
+   and rule Same asks it of the two sides of an equation.
+2. Typing needs evaluation, because a type can depend on a value. Rule App
+   evaluates the argument and computes the result type from its value.
+3. Typing needs fresh variables. Rule Lam checks the body of a function
+   with a variable in the place of the argument.
+4. Read-back needs evaluation. To find the normal form of a function, it
+   has to apply the function.
+5. Read-back needs fresh variables, because it applies the function to a
+   variable.
+6. A context is well formed when each of its entries is typed.
+
+The brace on the left says that running a program uses all three layers.
+An expression is typed, evaluated, and read back.
+
+The build of the book compares the arrows with the Lean code, and it
+fails when an arrow is drawn for a dependency that the code does not
+have. Two dependencies are left out to keep the picture readable: the
+definitions of section 2.8 also mention evaluation and weakening.

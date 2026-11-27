@@ -1,6 +1,7 @@
 import PiirakkaBook.Examples
 import Tartlet.Semantics.Weakening
 import Tartlet.Semantics.Evaluation
+import PiirakkaBook.Diagrams
 
 open Verso.Genre Manual InlineLean
 open Verso.Code.External
@@ -192,6 +193,19 @@ them. The first is the neutral variable in the environment. It was
 `.var 0` and has moved up. The second is the body of the closure. It is
 syntax and points to a slot of the environment, and it is the same as
 before.
+
+The following picture shows `constantN` and `constantN.weaken` side by
+side. The second half is drawn from the value that `weaken` returns, with
+`y` as the new name.
+
+```diagram
+PiirakkaBook.Diagrams.weakenFigure ["n"] "y" constantN
+```
+
+The scope has grown by the name `y`, which has taken index `0`. The
+orange arrow still ends at `n`, and for that the neutral variable had to
+change from `.var 0` to `.var 1`. The blue arrow has not moved, and the
+body is the same text.
 
 # The fresh variable
 

@@ -1,5 +1,6 @@
 import PiirakkaBook.Examples
 import Tartlet.Semantics.Value
+import PiirakkaBook.Diagrams
 
 open Verso.Genre Manual InlineLean
 open Verso.Code.External
@@ -195,6 +196,42 @@ example : Value 1 :=
 ```
 
 The angle brackets build a `TypedValue` from its two fields.
+
+# Two kinds of variable
+
+A function value contains variables of two kinds, and they refer to
+different things. Take the value of `(lambda (y) (cons y n))` in a scope
+in which `n` is a variable of type `Nat` without a value.
+
+```lean
+def pairClosure : Value 1 :=
+  .lam (.syntax
+    (.extend .empty (.neutral .nat (.var 0)))
+    (.cons (.var 0) (.var 1)))
+```
+
+```diagram (cssWidth := "37em")
+PiirakkaBook.Diagrams.closureWithKey ["n"] pairClosure
+```
+
+The picture is drawn from the value `pairClosure` itself. The closure is
+the shaded box. It consists of an environment with one stored value, and a
+body.
+
+The blue arrows start at the variables of the body. A variable of the
+body is a slot. Slot `0` is the argument, which is supplied when the
+function is applied, and the slots after it are the stored values. The
+body has `m + 1` slots to refer to when the environment has `m` values.
+
+The orange arrow starts at a neutral variable inside a stored value. A
+neutral variable is a name in scope. It leaves the closure, because the
+names in scope are not part of it.
+
+These are the two numbers of `Environment n m`. The number `m` counts the
+stored values, and so the targets of the blue arrows. The number `n`
+counts the names in scope, the targets of the orange arrows. Both kinds
+of variable are written `.var`, and the type says which is meant: `.var`
+in a `Term` is a slot, and `.var` in a `Neutral` is a name.
 
 # Values and types
 

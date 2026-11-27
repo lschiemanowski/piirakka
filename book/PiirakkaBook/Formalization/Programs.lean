@@ -109,6 +109,25 @@ Rule Var finds the type `Nat` in the context. Evaluation finds the value
 normal form is `(the Nat zero)`, and the printer writes a number with
 this annotation as the numeral alone.
 
+The picture at the {ref "formalization"}[start of this chapter] followed
+the expression `(identity zero)` through the same four stages. With the
+derivations of the earlier sections, its normal form is the following.
+
+```lean
+example :
+    NormalizesExpr identityDefined
+      (.app (.var 0) .zero) (.the .nat .zero) :=
+  NormalizesExpr.annotated
+    (synthesis :=
+      Synthesizes.app (Synthesizes.var 0) Checks.zero
+        Evaluates.zero (Applies.beta Evaluates.nat))
+    (evaluation :=
+      Evaluates.app (Evaluates.var 0) Evaluates.zero
+        (Applies.beta (Evaluates.var 0)))
+    (typeRead := ReadsType.nat)
+    (valueRead := ReadsTerm.zero)
+```
+
 # Forms and programs
 
 ```anchor Form
