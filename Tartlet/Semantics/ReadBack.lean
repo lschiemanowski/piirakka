@@ -171,8 +171,10 @@ mutual
         `the Absurd` so comparison can identify inhabitants of the empty
         type, including inside larger normal forms. See `eq-read-back`
         and `def-normal-comparison`. -/
+    -- ANCHOR: ReadsTerm.absurd
     | absurd (neutralRead : ReadsNeutral computation term) :
         ReadsTerm .absurd (.neutral .absurd computation) (.the .absurd term)
+    -- ANCHOR_END: ReadsTerm.absurd
     /-- The fallback is `readTerm_Γ(A, neutral(A, q)) = readNeutral_Γ(q)`.
         The `plain` premise selects the expected type heads for this equation.
         The typing assumptions relate the stored type to the expected type.

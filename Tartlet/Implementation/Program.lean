@@ -5,23 +5,30 @@ namespace Tartlet.Implementation
 
 open Tartlet.Semantics
 
+-- ANCHOR: ProgramFailure
 inductive ProgramFailure where
   | duplicateDefinition (name : String)
   | rejected (reason : Rejection)
   | unfinished
   deriving Repr, DecidableEq
+-- ANCHOR_END: ProgramFailure
 
 structure ProgramError where
   formNumber : Nat
   failure : ProgramFailure
   deriving Repr, DecidableEq
 
-private def finish (computation : Computation α) : Except ProgramFailure α :=
+/-- Turn the outcome of a core computation into a result of the runner. A
+    computation without a result is reported as unfinished. -/
+-- ANCHOR: finish
+def finish (computation : Computation α) : Except ProgramFailure α :=
   match computation.run with
   | some (.ok value) => .ok value
   | some (.error reason) => .error (.rejected reason)
   | none => .error .unfinished
+-- ANCHOR_END: finish
 
+-- ANCHOR: executeForm
 def executeForm (state : Program.State n) (form : Form n m) :
     Except ProgramFailure (Program.State m × Option Program.Output) :=
   match form with
@@ -34,6 +41,7 @@ def executeForm (state : Program.State n) (form : Form n m) :
     let result ← finish (synth state.context body)
     let value ← finish (eval state.context.values result.term)
     return (state.define name result.type value, none)
+-- ANCHOR_END: executeForm
 
 /-- Run a batch with buffered outputs. Only a successful result exposes
 its state and outputs to the caller. -/

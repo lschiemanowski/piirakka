@@ -19,6 +19,7 @@ import Tartlet.Proofs.EvaluationTrace
 import Tartlet.Proofs.ExactContextTracking
 import Tartlet.Proofs.ExactIntroductions
 import Tartlet.Proofs.ExactProjection
+import Tartlet.Proofs.ExecutableProgram
 import Tartlet.Proofs.InstantiationTracking
 import Tartlet.Proofs.InductionIntroductions
 import Tartlet.Proofs.InstantiatedMotives

@@ -30,14 +30,18 @@ def compareForms (left right : Expr n) : Bool :=
   | _, _ => false
 termination_by structural left
 
+-- ANCHOR: compareNormal
 def compareNormal (left right : Term n) : Bool :=
   compareForms left.eraseLevels right.eraseLevels
+-- ANCHOR_END: compareNormal
 
+-- ANCHOR: compareTypes
 def compareTypes (left right : Value n) : Computation Unit := do
   let left ← readType left
   let right ← readType right
   unless compareNormal left right do
     throw .conversion
+-- ANCHOR_END: compareTypes
 
 def compareValues (type left right : Value n) : Computation Unit := do
   let left ← readTerm type left

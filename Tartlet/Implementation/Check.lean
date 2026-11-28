@@ -5,9 +5,11 @@ namespace Tartlet.Implementation
 
 open Tartlet.Semantics
 
+-- ANCHOR: SynthResult
 structure SynthResult (n : Nat) where
   term : Term n
   type : Value n
+-- ANCHOR_END: SynthResult
 
 structure FormationResult (n : Nat) where
   term : Term n
@@ -34,6 +36,7 @@ mutual
       let domain ← formType context domain
       let codomain ← formType (context.bind domain.value) codomain
       return ⟨.sigma domain.term codomain.term, .universe (max domain.level codomain.level)⟩
+    -- ANCHOR: synth.app
     | .app function argument =>
       let function ← synth context function
       match function.type with
@@ -42,6 +45,7 @@ mutual
         let value ← eval context.values argument
         return ⟨.app function.term argument, ← applyClosure codomain value⟩
       | _ => throw .unexpectedShape
+    -- ANCHOR_END: synth.app
     | .car pair =>
       let pair ← synth context pair
       match pair.type with
@@ -82,8 +86,9 @@ mutual
       throw .cannotSynthesize
   partial_fixpoint
 
-  def check (context : SemanticContext n) (expression : Expr n) (expected : Value n) :
-      Computation (Term n) := do
+  -- ANCHOR: check.lam
+  def check (context : SemanticContext n) (expression : Expr n)
+      (expected : Value n) : Computation (Term n) := do
     match expression with
     | .lam body =>
       match expected with
@@ -91,6 +96,7 @@ mutual
         let type ← applyClosure codomain.weaken domain.freshNeutral
         return .lam (← check (context.bind domain) body type)
       | _ => throw .unexpectedShape
+  -- ANCHOR_END: check.lam
     | .cons first second =>
       match expected with
       | .sigma domain codomain =>
@@ -120,11 +126,13 @@ mutual
         compareValues carrier left right
         return .same
       | _ => throw .unexpectedShape
+    -- ANCHOR: check.conv
     | expression =>
       let actual ← synth context expression
       compareTypes actual.type expected
       return actual.term
   partial_fixpoint
+    -- ANCHOR_END: check.conv
 
   def formType (context : SemanticContext n) (expression : Expr n) : Computation (FormationResult n) := do
     let synthesized ← synth context expression
@@ -151,9 +159,13 @@ mutual
   partial_fixpoint
 end
 
-def normalize (context : SemanticContext n) (expression : Expr n) : Computation (Term n) := do
+-- ANCHOR: normalize
+def normalize (context : SemanticContext n) (expression : Expr n) :
+    Computation (Term n) := do
   let synthesized ← synth context expression
   let value ← eval context.values synthesized.term
-  return .the (← readType synthesized.type) (← readTerm synthesized.type value)
+  return .the (← readType synthesized.type)
+    (← readTerm synthesized.type value)
+-- ANCHOR_END: normalize
 
 end Tartlet.Implementation

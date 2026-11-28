@@ -22,8 +22,8 @@ preview server prints its local address. To emit LaTeX as well, run
 
 Add the chapter under `PiirakkaBook/` and include it in `PiirakkaBook.lean`.
 Use Verso's `lean` fences for checked Lean code and its dollar-sign/backtick
-math syntax for inline and display LaTeX. `PiirakkaBook/Add1.lean` shows all
-three forms of content.
+math syntax for inline and display LaTeX.
+`PiirakkaBook/Formalization/Relations.lean` shows all three forms of content.
 
 Import `PiirakkaBook.Examples` and `open PiirakkaBook` for Tartlet blocks.
 Each block starts with an empty session and submits all its forms together. Use exactly one of

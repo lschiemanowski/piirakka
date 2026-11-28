@@ -5,11 +5,15 @@ namespace Tartlet.Proofs
 
 open Tartlet.Semantics Tartlet.Implementation
 
+-- ANCHOR: checkerSound
 theorem checkerSound : CheckerSound :=
   ⟨synth_sound, check_sound, formType_sound, formFamily_sound⟩
+-- ANCHOR_END: checkerSound
 
+-- ANCHOR: checkerComplete
 theorem checkerComplete : CheckerComplete :=
   ⟨synth_complete, check_complete, formType_complete, formFamily_complete⟩
+-- ANCHOR_END: checkerComplete
 
 theorem normalizationSpecification {context : SemanticContext n} :
     (normalize context expression).Returns output ↔ NormalizesExpr context expression output :=

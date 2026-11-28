@@ -33,11 +33,13 @@ mutual
     | .atom, .quote symbol => pure (.quote symbol)
     | .eq .., .same => pure .same
     | .universe _, type => readType type
+    -- ANCHOR: readTerm.pi
     | .pi domain codomain, function =>
       let fresh := domain.freshNeutral
       let resultType ← applyClosure codomain.weaken fresh
       let result ← applyValue function.weaken fresh
       return .lam (← readTerm resultType result)
+    -- ANCHOR_END: readTerm.pi
     | .sigma domain codomain, pair =>
       let first ← projectFirst pair
       let secondType ← applyClosure codomain first

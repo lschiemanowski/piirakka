@@ -64,10 +64,14 @@ theorem normalizesInSession {program : Program 0 n} {state : Program.State n}
     ∃ output, (normalize state.context expression).Returns output :=
   (run.preservesTracking TrackedContext.empty).normalizes typing
 
+-- ANCHOR: sessionConsistency
 theorem sessionConsistency : SessionConsistency :=
   sessionConsistency_of_reachableNormalization normalizesInSession
+-- ANCHOR_END: sessionConsistency
 
+-- ANCHOR: consistency
 theorem consistency : Consistency :=
   sessionConsistency.closed
+-- ANCHOR_END: consistency
 
 end Tartlet.Proofs

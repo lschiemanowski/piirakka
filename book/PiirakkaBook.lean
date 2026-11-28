@@ -1,11 +1,7 @@
 import VersoManual
 import PiirakkaBook.Language
 import PiirakkaBook.Formalization
-import PiirakkaBook.Add1
-import PiirakkaBook.Frontend
-import PiirakkaBook.Normalization
-import PiirakkaBook.Verification
-import PiirakkaBook.Sessions
+import PiirakkaBook.Theorems
 
 open Verso.Genre Manual
 
@@ -45,12 +41,4 @@ formalized, what the theorems say, and how their proofs go.
 
 {include 1 PiirakkaBook.Formalization}
 
-{include 1 PiirakkaBook.Add1}
-
-{include 1 PiirakkaBook.Frontend}
-
-{include 1 PiirakkaBook.Normalization}
-
-{include 1 PiirakkaBook.Verification}
-
-{include 1 PiirakkaBook.Sessions}
+{include 1 PiirakkaBook.Theorems}
