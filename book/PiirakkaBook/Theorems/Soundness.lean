@@ -432,8 +432,6 @@ When the runner succeeds, the submission is committed with the final
 state and the outputs. When it reports an error, the submission is
 rejected, the state is the one from before, and nothing is printed.
 
-# What the theorems leave open
-
 Soundness and completeness compare the interpreter with the relations
 of the second chapter, and they hold for every input. Two questions are
 outside their reach.

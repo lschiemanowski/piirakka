@@ -701,9 +701,7 @@ example :
 The relations for `car`, `cdr`, and `replace` are built in the same way,
 with one constructor for a constructor value and one for a neutral target.
 
-# What has no derivation
-
-`Applies` has no constructor for a function value that is a number.
+The rules leave some terms without a value. `Applies` has no constructor for a function value that is a number.
 Applying `zero` to an argument therefore has no result. No rule says that
 it fails. There is simply no derivation, as there was none for `IsEven 1`.
 

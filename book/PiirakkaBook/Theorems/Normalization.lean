@@ -50,10 +50,8 @@ turn, and the following table says in advance what each one is about.
   * the normal form of a normal form is that normal form
 :::
 
-# An example to follow
-
-The function `double` from the
-{ref "evaluation"}[section on evaluation] doubles a number.
+We follow one example through the section. The function `double` from
+the {ref "evaluation"}[section on evaluation] doubles a number.
 
 ```tartlet (name := normalizationDouble) (output := "4\n(the (Pi ((x1 Nat)) Nat) (lambda (x1) (add1 (add1 (ind-Nat x1 (lambda (x2) Nat) 0 (lambda (x2) (lambda (x3) (add1 (add1 x3)))))))))")
 (define double
@@ -85,7 +83,8 @@ type. The output is the second read-back with the first as its
 annotation. The relation for this is `NormalizesExpr` from the
 {ref "programs"}[section on programs].
 
-# The function agrees with the relation
+The first part of the structure connects the function with this
+relation.
 
 ```anchor NormalizationCorrect.specification
   specification :
@@ -380,7 +379,7 @@ expression there is a rejection. The output is an expression of the
 language. Entered again, it is printed again.
 
 Normalization has a further use. If an expression had the type `Absurd`,
-it would have a normal form, like every expression with a type. The
-{ref "consistency"}[next section] shows that there is nothing that this
-normal form could be, and concludes that no expression of a session has
-the type `Absurd`.
+it would have a normal form, like every expression with a type. It turns
+out that there is nothing that this normal form could be. The
+{ref "consistency"}[next section] states the theorem that follows: no
+expression of a session has the type `Absurd`.

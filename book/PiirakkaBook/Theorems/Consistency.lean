@@ -29,8 +29,6 @@ pair apart, or by an induction. The first chapter defined a function
 `zero-not-one` with the codomain `Absurd`, and an application of it has
 the type `Absurd`. The theorem says that all these ways lead nowhere.
 
-# What is at stake
-
 Rule Ind-Absurd turns an element of `Absurd` into an element of any
 type.
 
@@ -225,87 +223,12 @@ theorem consistency : Consistency :=
   sessionConsistency.closed
 ```
 
-# Why it holds
+The theorem about sessions follows from normalization. If an expression
+had the type `Absurd`, it would have a normal form, and the rules of
+read-back leave nothing that this normal form could be. The
+{ref "consistency-proof"}[last chapter] gives the argument.
 
-This chapter leaves the proofs to the last one. Here we make an
-exception, because the argument is short once normalization is known,
-and because it shows what normalization is good for.
-
-```anchor sessionConsistency (module := Tartlet.Proofs.VerifiedSessions)
-theorem sessionConsistency : SessionConsistency :=
-  sessionConsistency_of_reachableNormalization normalizesInSession
-```
-
-`normalizesInSession` is the theorem of the
-{ref "normalization"}[previous section] for the contexts of sessions: an
-expression with a type has a normal form. The other name is the step
-from there to consistency, and it goes as follows.
-
-Suppose that an expression `e` checks against `Absurd` in a session.
-Then `(the Absurd e)` synthesizes the type `Absurd`, so it has a normal
-form. Its term evaluates to a value, and that value is read back at the
-type `Absurd`.
-
-The relation for read-back has one rule for this type. The
-{ref "read-back"}[section on read-back] listed it in its table.
-
-```anchor ReadsTerm.absurd (module := Tartlet.Semantics.ReadBack)
-    | absurd (neutralRead : ReadsNeutral computation term) :
-        ReadsTerm .absurd (.neutral .absurd computation) (.the .absurd term)
-```
-
-The value in the conclusion is `.neutral .absurd computation`. A value
-of type `Absurd` can be read back only if it is neutral, which means
-that it is a computation that is blocked on a variable without a value.
-There is no other rule, because `Absurd` has no constructor.
-
-A session has no variable without a value. The proof makes this exact
-with the notion of a _closed_ value, which is a value that contains no
-neutral anywhere, the environments of its closures included.
-
-```lean
-example : (Value.zero : Value 0).Closed := trivial
-
-example :
-    ¬ (Value.neutral .absurd (.var 0) : Value 1).Closed :=
-  id
-```
-
-Two facts about closed values are needed. The values that a session has
-stored are closed, and evaluation in an environment of closed values
-gives a closed value.
-
-```lean
-example : afterX.values.Closed :=
-  session_runs.closedEnvironment trivial
-
-example {env : Environment n m} {term : Term m}
-    {value : Value n}
-    (evaluated : Evaluates env term value)
-    (closed : env.Closed) :
-    value.Closed :=
-  evaluated.closed closed
-```
-
-So the value of `e` is closed. On the other hand it can be read back at
-`Absurd`, and a value for which that is possible is not closed.
-
-```lean
-example {value : Value n} {term : Term n}
-    (read : ReadsTerm .absurd value term) :
-    ¬ value.Closed := by
-  cases read
-  all_goals exact id
-```
-
-The two cannot both be true, and so there is no such `e`.
-
-The argument has three ingredients. Normalization provides a value and
-its read-back. The rules of read-back say what a value of type `Absurd`
-looks like. And the form of a session keeps such values out. Only the
-first is hard, and it is the subject of the last chapter.
-
-# What consistency says
+# Consequences and limits
 
 The first chapter drew one consequence in advance. The function
 `zero-not-one` has the type `(Pi ((p (= Nat 0 1))) Absurd)`. If a

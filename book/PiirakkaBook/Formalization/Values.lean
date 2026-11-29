@@ -233,9 +233,8 @@ counts the names in scope, the targets of the orange arrows. Both kinds
 of variable are written `.var`, and the type says which is meant: `.var`
 in a `Term` is a slot, and `.var` in a `Neutral` is a name.
 
-# Values and types
-
-These types describe the shape of values and nothing more. Lean accepts
+The types of this section describe the shape of values and nothing
+more. Lean accepts
 `Value.add1 .same`, the successor of a proof of an equation, as a
 `Value 0`. Nothing in the definition of `Value` says that a value has a
 type, or that the type stored in a neutral value is the right one.

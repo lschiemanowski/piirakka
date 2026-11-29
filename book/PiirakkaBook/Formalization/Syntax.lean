@@ -189,10 +189,9 @@ example :
 
 The proof `rfl` is accepted when both sides compute to the same value.
 
-# A larger scope
-
-An expression in scope `n` is not an expression in scope `n + 1`, because
-the types differ. It can be moved there.
+One more operation on syntax is needed later. An expression in scope `n`
+is not an expression in scope `n + 1`, because the types differ. It can
+be moved there.
 
 ```anchor weaken (module := Tartlet.Semantics.Binding)
 def Syntax.weaken (expression : Syntax Level n) : Syntax Level (n + 1) :=

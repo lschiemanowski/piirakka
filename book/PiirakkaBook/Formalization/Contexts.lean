@@ -184,6 +184,15 @@ value of a type expression.
 The context `nonsense` was not built in this way, and it was given no
 such proof.
 
+Well-formedness is the hypothesis under which the typing relations mean
+something. The theorems of the next chapter about the typing of an
+expression begin with the assumption `context.WellFormed`.
+
+The assumption holds for the contexts that the interpreter works with. A
+session starts with the empty context and adds an entry for each
+definition. The {ref "programs"}[next section] gives the rule for that,
+and its premises are the premises of the constructor `define` above.
+
 # Valid types
 
 ```anchor ValidType
@@ -280,14 +289,3 @@ The typing rules and the interpreter work with contexts of values only.
 A `SemanticContext` does not record the terms that its values came from.
 The contexts of terms are used in the proofs, where a closure has to be
 related to the context in which its body was written.
-
-# What the theorems assume
-
-Well-formedness is the hypothesis under which the typing relations mean
-something. The theorems of the next chapter about the typing of an
-expression begin with the assumption `context.WellFormed`.
-
-The assumption holds for the contexts that the interpreter works with. A
-session starts with the empty context and adds an entry for each
-definition. The {ref "programs"}[next section] gives the rule for that,
-and its premises are the premises of the constructor `define` above.

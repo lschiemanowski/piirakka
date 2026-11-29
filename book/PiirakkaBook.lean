@@ -2,6 +2,7 @@ import VersoManual
 import PiirakkaBook.Language
 import PiirakkaBook.Formalization
 import PiirakkaBook.Theorems
+import PiirakkaBook.Proofs
 
 open Verso.Genre Manual
 
@@ -42,3 +43,5 @@ formalized, what the theorems say, and how their proofs go.
 {include 1 PiirakkaBook.Formalization}
 
 {include 1 PiirakkaBook.Theorems}
+
+{include 1 PiirakkaBook.Proofs}

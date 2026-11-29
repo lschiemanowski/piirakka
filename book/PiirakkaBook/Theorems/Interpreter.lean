@@ -112,8 +112,6 @@ reject, or have no outcome. The two comparison functions return nothing
 when they succeed. For them the outcome is the whole answer: they return
 when the two things agree, and they reject when they do not.
 
-# What a function adds to its relation
-
 A relation says when something holds. A function has to produce an
 answer, and this asks for three things that a relation does not need.
 
@@ -361,7 +359,7 @@ example :
   simp [synth]
 ```
 
-# The normalizer
+# The normalizer and the runner
 
 ```anchor normalize
 def normalize (context : SemanticContext n) (expression : Expr n) :
@@ -380,8 +378,6 @@ its type as an annotation.
 
 This function is not recursive, and it needs no `partial_fixpoint`. It
 can still have no outcome, because the functions that it calls can.
-
-# The runner
 
 The functions so far are the core of the interpreter. Around them is
 the function that runs a program. It does not return a `Computation`.

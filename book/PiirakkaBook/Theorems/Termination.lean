@@ -109,7 +109,7 @@ The theorem `checkerTermination` proves the structure. Its proof is not a
 tuple of four names, as it was for `checkerSound`. It is long, and the
 last chapter gives an account of it.
 
-# Every expression
+# No assumption about the expression
 
 Since nothing is assumed about the expression, the theorem covers the
 expressions that have no type. For them the outcome is a rejection.
@@ -425,7 +425,7 @@ Two things are not said by this.
   that does not end. That the compiled program behaves like the function
   is something that we rely on Lean's compiler for.
 
-# The normalizer
+# The normalizer and the runner
 
 The function `normalize` produces what the interpreter prints. It
 synthesizes a type for the expression, evaluates the term, and reads the
@@ -456,8 +456,6 @@ example (expression : Expr 1) :
     (normalize afterX expression).Finishes :=
   normalizerFinishes afterX_wellFormed expression
 ```
-
-# Programs
 
 The runner turns a computation without an outcome into the failure
 `unfinished`. The section on the interpreter promised that this failure

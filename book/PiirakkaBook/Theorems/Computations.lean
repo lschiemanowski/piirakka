@@ -25,7 +25,7 @@ without settling that question first. It also introduces the two words in
 which the theorems speak about the result of a function: a computation
 _returns_ a value, and a computation _finishes_.
 
-# The problem
+# Terms without a value
 
 Take the relation `Evaluates env term value` of the
 {ref "evaluation"}[section on evaluation]. A function for it would take
@@ -513,8 +513,6 @@ ordinary recursive code, and on `omega` that code does not return
 `none`. It does not return at all. `none` is the way in which the logic
 speaks about a run that never ends. It is not a value that a running
 program produces.
-
-# What is left to prove
 
 That `eval` can be defined says little about it. It may return a wrong
 value, and it may fail to finish on a term that has a value. The next

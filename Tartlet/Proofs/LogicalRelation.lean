@@ -57,16 +57,20 @@ theorem NeutralsAgree.app {left right : Neutral n} {argument otherArgument : Typ
 
 /-- A relation for a pair of types. Reflection includes blocked values.
     Read-back extracts equivalent syntax from every related pair. -/
+-- ANCHOR: RelatedCandidate
 structure RelatedCandidate {n : Nat} (leftType rightType : Value n) where
   holds : {m : Nat} → Renaming n m → Value m → Value m → Prop
   rename : ∀ {m k} {ρ : Renaming n m} (σ : Renaming m k) {left right},
     holds ρ left right → holds (σ ∘ ρ) (left.rename σ) (right.rename σ)
   reflect : ∀ {m} (ρ : Renaming n m) {left right},
     NeutralsAgree left right →
-    holds ρ (.neutral (leftType.rename ρ) left) (.neutral (rightType.rename ρ) right)
+    holds ρ (.neutral (leftType.rename ρ) left)
+      (.neutral (rightType.rename ρ) right)
   reify : ∀ {m} {ρ : Renaming n m} {left right},
-    holds ρ left right → RelatedReadBack (leftType.rename ρ) (rightType.rename ρ) left right
+    holds ρ left right →
+    RelatedReadBack (leftType.rename ρ) (rightType.rename ρ) left right
   typesAgree : Conversion.TypesAgree leftType rightType
+-- ANCHOR_END: RelatedCandidate
 
 namespace RelatedCandidate
 
