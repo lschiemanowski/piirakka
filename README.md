@@ -1,27 +1,37 @@
 # piirakka
 
-A Lean implementation of Tartlet, a dependently typed dialect of Pie.
+[Pie](https://docs.racket-lang.org/pie/) is an educational dependently typed programming language, which is described in [The Little Typer](https://mitpress.mit.edu/9780262536431/the-little-typer/). Tartlet is a simplified dialect of Pie, which was introduced by David Thrane Christiansen in [this tutorial](https://davidchristiansen.dk/tutorials/nbe/), which explains how type checking can be implemented for a dependently typed language via normalization by evaluation.
 
-Start the REPL from a terminal with `lake exe tartlet`. Definitions
-persist across submissions. The `... ` prompt means the reader is waiting
-for more input. Type `:quit` or send EOF to exit. Use
-`lake exe tartlet --repl` to drive the same loop from a pipe.
+Piirakka is an implementation of Tartlet in Lean. To allow a consistency proof, a universe hierarchy was introduced, which Tartlet lacks. Moreover, there is minor syntactic sugar: numerals like 3 are turned into the internal representation `(the Nat (add1 (add1 (add1 zero))))` and currying is facilitated by turning `(f a b)` into `((f a) b)`.
 
-At the prompt, `:load examples/division-by-two.tartlet` runs the whole file
-as one submission. Its definitions are available at the next prompt if
-the load succeeds. Enter paths relative to the working directory or use
-an absolute path. Spaces within a path are accepted as typed.
+In contrast to David Thrane Christiansen's tutorial, the semantics of the language are first formalized by inductive predicates. The evaluator and type checker are then built according to these semantics.
 
-Run a file with `lake exe tartlet example.tartlet`, or pipe a batch into
-`lake exe tartlet`. Each complete REPL submission, file, or stdin batch
-commits its definitions and results together. Multiple files share a
-session.
+The repo also contains proofs of the following facts:
+- every result of the evaluator, the type checker, and the normalizer conforms to the formalized semantics of the language (soundness)
+- every result that the semantics allow is returned by the implementation (completeness)
+- the type checker finishes on every expression in finitely many steps
+- every expression with a type has a normal form
+- the language is consistent: there is no proof of false, which is equivalent to saying that the type Absurd is not inhabited by a closed expression.
 
-```sh
-printf '(define one 1)\none\n' | lake exe tartlet
-# 1
+Aside from the Lean code, there is Verso documentation, which explains:
+1. The language semantics
+2. The formalization of the semantics
+3. The theorems above
+4. The proof ideas
+
+The code has been written (mostly) by GPT-6.2 Sol, while the documentation has been written by Claude Fable 5.2. I am happy with chapters 1 and 2, while I will probably revisit chapters 3 and 4.
+
+The main purpose of this project was for me to learn how a dependently typed language is implemented and how its properties can be proven.
+
+
+To run the REPL from the repository root, run
 ```
-
-`lake build` builds the CLI and checks the core proofs. `lake test` runs
-the [language spec](docs/language-spec.md) examples through the frontend
-and checks round trips, session rollback, and both CLI modes.
+lake exe tartlet
+```
+To serve the Verso documentation locally, run
+```
+cd book
+lake exe piirakka-book --output _out
+lake exe verso-serve _out/html-multi
+```
+The second command builds the book and checks every example in it. The third serves it at http://localhost:8000.
