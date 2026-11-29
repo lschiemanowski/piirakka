@@ -1,0 +1,74 @@
+# Check the proofs, run the tests, build the book, and publish it with
+# GitHub Pages at https://lschiemanowski.github.io/piirakka/.
+#
+# The repository setting Pages > Source must be "GitHub Actions".
+name: Book
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# A newer push waits for a running deployment instead of cancelling it.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install elan
+        run: |
+          curl -sSf https://elan.lean-lang.org/elan-init.sh \
+            | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+
+      # The build directories of the project and of the book, with Verso
+      # and the other dependencies of the book. A run starts from the most
+      # recent cache for the same dependencies and rebuilds what changed.
+      - name: Restore the build cache
+        uses: actions/cache@v6
+        with:
+          path: |
+            .lake
+            book/.lake
+          key: lake-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'book/lean-toolchain', 'book/lake-manifest.json') }}-${{ github.sha }}
+          restore-keys: |
+            lake-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'book/lean-toolchain', 'book/lake-manifest.json') }}-
+
+      - name: Check the proofs
+        run: lake build
+
+      - name: Run the tests
+        run: lake test
+
+      # This also runs every Tartlet example and checks every Lean example
+      # of the book.
+      - name: Build the book
+        working-directory: book
+        run: lake exe piirakka-book --output _out
+
+      - uses: actions/configure-pages@v6
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: book/_out/html-multi
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5
