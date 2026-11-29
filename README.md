@@ -13,11 +13,11 @@ The repo also contains proofs of the following facts:
 - every expression with a type has a normal form
 - the language is consistent: there is no proof of false, which is equivalent to saying that the type Absurd is not inhabited by a closed expression.
 
-Aside from the Lean code, there is Verso documentation, which explains:
-1. The language semantics
-2. The formalization of the semantics
-3. The theorems above
-4. The proof ideas
+Aside from the Lean code, there is [Verso documentation](https://lschiemanowski.github.io/piirakka/), which explains:
+1. [The language semantics](https://lschiemanowski.github.io/piirakka/The-Tartlet-language/)
+2. [The formalization of the semantics](https://lschiemanowski.github.io/piirakka/The-formalized-semantics/)
+3. [The theorems above](https://lschiemanowski.github.io/piirakka/The-interpreter-and-its-theorems/)
+4. [The proof ideas](https://lschiemanowski.github.io/piirakka/The-gist-of-the-proofs/)
 
 The code has been written (mostly) by GPT-6.2 Sol, while the documentation has been written by Claude Fable 5.2. I am happy with chapters 1 and 2, while I will probably revisit chapters 3 and 4.
 
